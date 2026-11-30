@@ -18,6 +18,11 @@
   <a href="#how-it-works">How it works</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/amirsaeed671/Greenbit/actions/workflows/test.yml"><img src="https://github.com/amirsaeed671/Greenbit/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-2A7F52" alt="License: AGPL-3.0"></a>
+</p>
+
 ---
 
 <p align="center">
@@ -136,6 +141,8 @@ What the suite covers:
 | Storage | `src/db/repo.test.ts`, `pending.test.ts`, `noteRepo.test.ts`, `src/core/backup.test.ts` | Saving, tombstone deletes, database upgrades, backup export, import and validation, the stuck-save alert, and note previews |
 | Sync | `src/sync/sync.test.ts`, `src/core/hlc.test.ts`, `server/relay.test.ts` | 24-word codes and links, key derivation and encryption (tampered data fails to open), per-record merging with hybrid logical clocks, retry timing, and the relay's conditional writes and conflict handling |
 | UI | `src/App.test.tsx`, `src/components/**/*.test.ts(x)` | The app renders, sync codes are parsed, and the note editor survives a torn-down editor |
+
+GitHub Actions runs the type-check and the whole suite on Node 20 and 22 for every push and pull request ([`.github/workflows/test.yml`](.github/workflows/test.yml)); the badge at the top shows the latest result.
 
 `npm run build` also type-checks and validates the quotes, so a build that passes on top of `npm test` is a good sign before you deploy.
 
