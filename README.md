@@ -109,8 +109,35 @@ npm run dev        # http://localhost:5173
 | `npm run dev` | Start the Vite dev server |
 | `npm run build` | Validate quotes, type-check and build the PWA into `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm test` | Run the Vitest suite |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Re-run affected tests on every save |
+| `npm run typecheck` | Type-check the app, the relay and the tests |
 | `npm run validate:quotes` | Fail if any quote lacks an author/source or is duplicated |
+
+## Testing
+
+Greenbit has a [Vitest](https://vitest.dev) suite of 118 tests in 15 files. The tests sit next to the code they cover (`*.test.ts` / `*.test.tsx`). They run in Node with jsdom, and use [fake-indexeddb](https://github.com/dumbmatter/fakeIndexedDB) in place of the browser database, so you don't need a browser, a network connection or a Vercel account.
+
+```bash
+npm install
+npm test                          # run everything once (what to run before a commit)
+npm run test:watch                # watch mode while developing
+npx vitest run src/sync           # one folder
+npx vitest run -t "sync merge"    # tests whose name matches
+npx vitest run --reporter=verbose # list every test by name
+```
+
+What the suite covers:
+
+| Area | Files | What is checked |
+| --- | --- | --- |
+| Habits | `src/core/core.test.ts`, `goals.test.ts`, `analytics.test.ts` | Dates (leap years, DST), weekly and monthly periods, streaks, the calendar, levels and badges, goals and milestones, and the Insights charts' data |
+| Tasks | `src/core/tasks.test.ts`, `reminders.test.ts` | Quick-add parsing (dates, times, `p1`, `#project`, `@label`), recurring tasks, 12-hour times, and which reminders are due |
+| Storage | `src/db/repo.test.ts`, `pending.test.ts`, `noteRepo.test.ts`, `src/core/backup.test.ts` | Saving, tombstone deletes, database upgrades, backup export, import and validation, the stuck-save alert, and note previews |
+| Sync | `src/sync/sync.test.ts`, `src/core/hlc.test.ts`, `server/relay.test.ts` | 24-word codes and links, key derivation and encryption (tampered data fails to open), per-record merging with hybrid logical clocks, retry timing, and the relay's conditional writes and conflict handling |
+| UI | `src/App.test.tsx`, `src/components/**/*.test.ts(x)` | The app renders, sync codes are parsed, and the note editor survives a torn-down editor |
+
+`npm run build` also type-checks and validates the quotes, so a build that passes on top of `npm test` is a good sign before you deploy.
 
 ## How it works
 
