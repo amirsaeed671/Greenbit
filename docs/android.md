@@ -35,7 +35,7 @@ cd android && ./gradlew -p sync-core test  # Kotlin sync core against the same v
 
 If you change sync crypto, the clock or merge, regenerate the vectors with `npm run vectors` and the Kotlin-sealed ones with `UPDATE_VECTORS=1 ./gradlew -p sync-core test`, and both suites must still pass.
 
-CI (`.github/workflows/android.yml`) runs the Kotlin tests, builds an unsigned release APK, fails on any `com.google.android.gms`, `com.google.firebase` or Play Core dependency, and builds twice to compare the APKs.
+CI (`.github/workflows/android.yml`) runs the Kotlin tests, builds an unsigned release APK (for F-Droid, which signs its own builds) and an installable debug APK (artifact `greenbit-debug-installable`, signed with the committed testing-only `android/app/debug.keystore` so each build installs over the last), fails on any `com.google.android.gms`, `com.google.firebase` or Play Core dependency, and builds twice to compare the APKs.
 
 ## How the pieces fit
 
