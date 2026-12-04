@@ -4,4 +4,74 @@
     <string name="title_activity_main">Greenbit</string>
     <string name="package_name">me.amirali.greenbit</string>
     <string name="custom_url_scheme">me.amirali.greenbit</string>
+
+    <!-- Notifications -->
+    <string name="channel_reminders">Task reminders</string>
+    <string name="channel_sync">Sync</string>
+    <string name="reminder_at">Due %1$s</string>
+    <string name="complete">Complete</string>
+    <string name="reopen">Reopen</string>
+    <string name="snooze">Snooze 10 min</string>
+    <string name="test_title">Reminders are on</string>
+    <string name="test_body">This is how Greenbit reminds you about a task.</string>
+
+    <!-- Sync status -->
+    <string name="syncing">Syncing…</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_off">Sync is off</string>
+    <string name="sync_problem">Couldn\'t sync, will retry</string>
+    <string name="synced_ago">Synced %1$s</string>
+    <string name="not_synced_yet">Not synced yet</string>
+
+    <!-- Widgets -->
+    <string name="widget_tasks">Tasks</string>
+    <string name="widget_tasks_desc">Today\'s tasks, or any list, with checkboxes</string>
+    <string name="widget_habits">Habits</string>
+    <string name="widget_habits_desc">All your habits with a quick ＋</string>
+    <string name="widget_habit">Habit</string>
+    <string name="widget_habit_desc">One habit with its progress ring</string>
+    <string name="widget_notes">Notes</string>
+    <string name="widget_notes_desc">Pinned and recent notes</string>
+    <string name="loading">Loading…</string>
+    <string name="open_app_first">Open Greenbit once to set up widgets</string>
+    <string name="nothing_here">Nothing here</string>
+    <string name="habits">Habits</string>
+    <string name="no_habits">No habits yet</string>
+    <string name="notes">Notes</string>
+    <string name="no_notes">No notes yet</string>
+    <string name="untitled">Untitled</string>
+    <string name="choose_habit">Choose a habit</string>
+    <string name="habit_gone">This habit was deleted. Tap to choose another.</string>
+    <string name="log_amount">Log an amount</string>
+    <string name="add_amount">Add %1$s %2$s</string>
+
+    <!-- Popups -->
+    <string name="add_task">Add task</string>
+    <string name="add_note">New note</string>
+    <string name="quick_add_hint">e.g. Call mum tomorrow 6pm #Family p1</string>
+    <string name="labels_in_app">\@labels and !reminders are set in the app.</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="upcoming">Upcoming</string>
+    <string name="overdue">Overdue</string>
+    <string name="inbox">Inbox</string>
+    <string name="completed">Completed</string>
+    <string name="pick_date">Pick date</string>
+    <string name="no_date">No date</string>
+    <string name="project">Project</string>
+    <string name="priority">Priority</string>
+    <string name="cancel">Cancel</string>
+    <string name="add">Add</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+    <string name="open_app">Open app</string>
+    <string name="task">Task</string>
+    <string name="task_gone">This task no longer exists</string>
+    <string name="show_in_widget">Show in this widget</string>
+    <string name="amount">Amount</string>
+    <string name="note_optional">Note (optional)</string>
+    <string name="log">Log</string>
+    <string name="title">Title</string>
+    <string name="note_hint">Write something…</string>
 </resources>

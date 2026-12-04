@@ -35,6 +35,7 @@ platform.init((path) => void router.navigate(path));
 if (platform.mirror)
   startMirrorSync(db, platform.mirror, {
     observe: (hlc) => repo.observe(hlc),
+    deviceId: () => repo.deviceId(),
     // Widget edits reach other devices through whichever sync runs first: this one or the native one.
     onApplied: () => useSync.getState().enabled && void syncNow(),
   });

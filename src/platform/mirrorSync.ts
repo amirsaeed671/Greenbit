@@ -23,6 +23,8 @@ type Index = Partial<Record<MirrorTable, Record<string, string>>>;
 export interface MirrorSyncOptions {
   /** Move the app's clock past a stamp that arrived from the mirror (repo.observe). */
   observe(hlc: string): Promise<void>;
+  /** This device's id, passed to the mirror so native edits get their own `<id>-w` stamps. */
+  deviceId?(): Promise<string>;
   /** Called after records from the mirror were stored in the app, e.g. to start a JS sync. */
   onApplied?(count: number): void;
 }
@@ -176,7 +178,13 @@ export function startMirrorSync(db: GreenbitDB, mirror: MirrorBridge, opts: Mirr
   const m = makeMirrorSync(db, mirror, opts);
   const unwatch = m.watch();
   const reconcile = () => void m.reconcile().catch((e) => console.warn('mirror reconcile failed', e));
-  reconcile();
+  if (opts.deviceId)
+    void opts
+      .deviceId()
+      .then((id) => mirror.setDevice(id))
+      .catch((e) => console.warn('mirror setDevice failed', e))
+      .finally(reconcile);
+  else reconcile();
   const onVisible = () => (document.visibilityState === 'visible' ? reconcile() : void m.flush());
   document.addEventListener('visibilitychange', onVisible);
   const off = mirror.onChanged(() => void m.pullChanges().catch((e) => console.warn('mirror pull failed', e)));

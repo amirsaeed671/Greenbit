@@ -59,12 +59,25 @@ Done and tested:
 - [x] Kotlin sync client: keys, crypto, clock, relay client, sync loop with conflict backoff and forced write after two rejections
 - [x] Capacitor project, `minSdk 26`, no Google services plugin, `dependenciesInfo` off, version from `package.json`, deep-link intent filters, camera permission, cloud backup off
 
-Still to do (native Android code):
+Written, compiling and lint-clean, not yet run on a device (this build machine has no KVM for an emulator):
 
-- [ ] `GreenbitPlugin` (the bridge `src/platform/android.ts` calls), mirror SQLite store with seq cursor and purge
-- [ ] `CoreEngine` (JavaScriptSandbox, QuickJS fallback built from source)
-- [ ] Keystore seed storage, `SyncWorker` (⟳, after edits, every 30 min, boot)
-- [ ] Native reminder scheduler and notification actions
-- [ ] Glance widgets (Tasks, Habits, single habit, Notes) and the popup activities
+- [x] `GreenbitPlugin` (the bridge `src/platform/android.ts` calls), mirror SQLite store with seq cursor, purge and `<deviceId>-w` stamps
+- [x] `CoreEngine`: JavaScriptSandbox where the device supports it. **Change from the plan:** the fallback is an off-screen WebView running the same `core.js`, not QuickJS built from source. It needs no NDK and has no native code to reproduce, and every Android device already has a WebView.
+- [x] Keystore seed storage, `SyncWorker` (⟳ expedited, ~10 s after edits, every 30 min on a network, after boot)
+- [x] Native reminder scheduler with Complete / Snooze actions. It uses `USE_EXACT_ALARM` (Android 13+) and `SCHEDULE_EXACT_ALARM` (Android 12), and falls back to inexact alarms if those are refused.
+- [x] Glance widgets:
+  - Tasks: per-widget filter, checkboxes, sections, ⟳ and ＋.
+  - Habits: plant, tier progress, streak, quick ＋ with a ✓ tick, and ⋯ to log an amount.
+  - Single habit: progress ring, chosen when placed.
+  - Notes: pinned first; tap opens the note.
+  - Every widget shows "Synced X ago" or "Sync is off".
+- [x] Popups (Compose, Material 3, translucent):
+  - Quick add, with live parsing and highlighting plus Today / Tomorrow / date / project / priority chips.
+  - Task: rename, complete or reopen, reschedule, delete.
+  - Widget filter, habit entry, quick note, and choosing a habit.
+
+Still to do:
+
+- [ ] Run on a device or emulator and fix what turns up; instrumented tests for the mirror, plugin and widgets
 - [ ] App icons and splash in Greenbit colours, export/import through the system file picker and share sheet
 - [ ] `assetlinks.json` (needs the release signing key), fastlane metadata and screenshots, fdroiddata recipe

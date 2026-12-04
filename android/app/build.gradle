@@ -1,4 +1,6 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 // versionName follows package.json; versionCode = major * 10000 + minor * 100 + patch.
 def pkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
@@ -26,8 +28,14 @@ android {
         includeInBundle = false
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    buildFeatures {
+        compose true
+    }
+    testOptions {
+        unitTests.returnDefaultValues = true
     }
     buildTypes {
         release {
@@ -50,6 +58,17 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     implementation project(':sync-core')
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    // Widgets, popups and background work (AndroidX only; no Google Play Services).
+    implementation "androidx.glance:glance-appwidget:1.2.0"
+    implementation "androidx.glance:glance-material3:1.2.0"
+    implementation "androidx.work:work-runtime-ktx:2.12.0"
+    implementation "androidx.javascriptengine:javascriptengine:1.1.1"
+    implementation "androidx.concurrent:concurrent-futures-ktx:1.2.0"
+    // Material 3 1.4 / Compose 1.10: the newest that still build with compileSdk 36 and AGP 8 (Capacitor 8's toolchain).
+    implementation "androidx.compose.material3:material3:1.4.0"
+    implementation "androidx.activity:activity-compose:1.12.4"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
@@ -59,3 +78,7 @@ dependencies {
 apply from: 'capacitor.build.gradle'
 
 // No Google Play Services, Firebase or push: Greenbit is built for F-Droid (see docs/android.md).
+
+kotlin {
+    compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 }
+}

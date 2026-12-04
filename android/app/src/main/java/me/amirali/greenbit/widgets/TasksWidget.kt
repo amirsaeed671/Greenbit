@@ -1,0 +1,186 @@
+package me.amirali.greenbit.widgets
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.LocalContext
+import androidx.glance.LocalGlanceId
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.CheckBox
+import androidx.glance.appwidget.CheckboxDefaults
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.currentState
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextDecoration
+import androidx.glance.text.TextStyle
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import me.amirali.greenbit.R
+import me.amirali.greenbit.mirror.Ops
+import me.amirali.greenbit.popups.QuickAddActivity
+import me.amirali.greenbit.popups.TaskActivity
+import me.amirali.greenbit.popups.TaskFilterActivity
+
+/** Tasks widget (plan §3.5): a filter, sections of tasks with checkboxes, ⟳ and ＋. */
+class TasksWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideContent { GlanceTheme(colors = Palette.glance) { Content() } }
+    }
+
+    @Composable
+    private fun Content() {
+        val context = LocalContext.current
+        val glanceId = LocalGlanceId.current
+        val prefs = currentState<Preferences>()
+        val model = prefs.json(WidgetKeys.MODEL)
+        val sync = SyncLine.from(prefs.json(WidgetKeys.SYNC))
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        val filter = prefs[WidgetKeys.FILTER]
+        WidgetFrame {
+            Header(
+                title = {
+                    Row(
+                        GlanceModifier.clickable(actionStartActivity(popup(context, TaskFilterActivity::class.java, appWidgetId).putExtra(TaskFilterActivity.EXTRA_FILTER, filter))),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(model?.s("title") ?: context.getString(R.string.today), style = heading, maxLines = 1)
+                        Text(" ▾", style = muted)
+                        val count = model?.d("count")?.toInt() ?: 0
+                        if (count > 0) Text("  $count", style = muted)
+                    }
+                },
+                actions = {
+                    SyncButton(context, sync)
+                    Spacer(GlanceModifier.width(6.dp))
+                    IconButton("＋", context.getString(R.string.add_task), actionStartActivity(popup(context, QuickAddActivity::class.java, appWidgetId).putExtra(QuickAddActivity.EXTRA_DATE, defaultDate(model))), filled = true)
+                },
+                sync = sync,
+                context = context,
+            )
+            when {
+                model == null -> Message(context.getString(R.string.loading))
+                model.b("empty") -> Message(context.getString(R.string.open_app_first), actionStartActivity(openApp(context)))
+                else -> TaskList(context, model)
+            }
+        }
+    }
+
+    @Composable
+    private fun TaskList(context: Context, model: JsonObject) {
+        val items = buildList {
+            for (s in (model["sections"] as? JsonArray).orEmpty()) {
+                val sec = s.jsonObject
+                val rows = (sec["rows"] as? JsonArray).orEmpty()
+                if (rows.isEmpty()) continue
+                add(Item(sec.s("title") ?: "", null))
+                rows.forEach { add(Item(null, it.jsonObject)) }
+            }
+        }
+        if (items.none { it.row != null }) {
+            Message(model.s("emptyText") ?: context.getString(R.string.nothing_here))
+            return
+        }
+        val showHeaders = items.count { it.header != null } > 1
+        LazyColumn(GlanceModifier.fillMaxWidth()) {
+            items(items.filter { showHeaders || it.row != null }, itemId = { it.key }) { item ->
+                if (item.header != null) Text(item.header, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(top = 6.dp, bottom = 2.dp))
+                else TaskRow(context, item.row!!)
+            }
+        }
+    }
+
+    private data class Item(val header: String?, val row: JsonObject?) {
+        val key: Long get() = (header?.let { "h:$it" } ?: "t:${row!!.s("id")}").hashCode().toLong()
+    }
+
+    @Composable
+    private fun TaskRow(context: Context, row: JsonObject) {
+        val id = row.s("id") ?: return
+        val done = row.b("completed")
+        val priority = row.d("priority").toInt()
+        Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            CheckBox(
+                checked = done,
+                onCheckedChange = if (done && !row.b("canReopen")) null else actionRunCallback<ToggleTaskAction>(actionParametersOf(ToggleTaskAction.ID to id, ToggleTaskAction.DONE to !done)),
+                colors = CheckboxDefaults.colors(checkedColor = GlanceTheme.colors.primary, uncheckedColor = Palette.priority(priority)),
+                modifier = GlanceModifier.size(40.dp),
+            )
+            Column(
+                GlanceModifier.defaultWeight().clickable(actionStartActivity(Intent(context, TaskActivity::class.java).putExtra(TaskActivity.EXTRA_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))),
+            ) {
+                Text(
+                    row.s("title") ?: "",
+                    style = TextStyle(color = if (done) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface, fontSize = 14.sp, textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None),
+                    maxLines = 2,
+                )
+                val meta = listOfNotNull(
+                    row.s("due")?.takeIf { it.isNotEmpty() }?.let { if (row.b("recurring")) "$it ↻" else it },
+                    row.s("projectName")?.let { "# $it" },
+                ).joinToString("  ·  ")
+                if (meta.isNotEmpty()) Text(
+                    meta,
+                    style = TextStyle(color = when (row.s("dueTone")) { "overdue" -> Palette.overdue; "today" -> Palette.today; else -> GlanceTheme.colors.onSurfaceVariant }, fontSize = 12.sp),
+                    maxLines = 1,
+                )
+            }
+            if (priority in 1..3) Box(GlanceModifier.size(8.dp).cornerRadius(4.dp).background(Palette.priority(priority))) {}
+        }
+    }
+
+    private fun defaultDate(model: JsonObject?): String? =
+        (model?.get("sections") as? JsonArray)?.firstNotNullOfOrNull { it.jsonObject.s("date") }
+}
+
+/** Popups started from a widget run in their own task, so the app's back stack is untouched. */
+fun popup(context: Context, cls: Class<*>, appWidgetId: Int): Intent =
+    Intent(context, cls).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+
+class ToggleTaskAction : ActionCallback {
+    companion object {
+        val ID = ActionParameters.Key<String>("id")
+        val DONE = ActionParameters.Key<Boolean>("done")
+    }
+
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[ID] ?: return
+        if (parameters[DONE] == true) Ops.completeTask(context, id) else Ops.reopenTask(context, id)
+    }
+}
+
+class TasksWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = TasksWidget()
+    override fun onUpdate(context: Context, appWidgetManager: android.appwidget.AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        me.amirali.greenbit.sync.Changes.refreshSoon(context, 0)
+    }
+}

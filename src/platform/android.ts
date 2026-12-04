@@ -10,6 +10,7 @@ interface GreenbitNative {
   mirrorGet(o: { keys: { tbl: string; id: string }[] }): Promise<{ records: MirrorRecord[] }>;
   mirrorChanges(o: { since: number }): Promise<{ seq: number; records: MirrorRecord[] }>;
   setSync(o: { config: NativeSyncConfig | null }): Promise<void>;
+  setDevice(o: { deviceId: string }): Promise<void>;
   notificationPermission(): Promise<{ state: PermissionState }>;
   requestNotifications(): Promise<{ state: PermissionState }>;
   testNotification(): Promise<{ shown: boolean }>;
@@ -28,6 +29,7 @@ const mirror: MirrorBridge = {
     return () => void h.then((x) => x.remove());
   },
   setSync: (config) => Native.setSync({ config }),
+  setDevice: (deviceId) => Native.setDevice({ deviceId }),
 };
 
 let perm: PermissionState = 'default';

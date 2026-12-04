@@ -32,6 +32,8 @@ export interface MirrorBridge {
   changesSince(seq: number): Promise<{ seq: number; records: MirrorRecord[] }>;
   /** Fired when a widget, popup or native sync writes while the app is open. */
   onChanged(cb: () => void): () => void;
+  /** The app's device id; native edits are stamped `<id>-w`. */
+  setDevice(deviceId: string): Promise<void>;
   /** Hand the sync chain to the native side (null: this device left sync). */
   setSync(config: NativeSyncConfig | null): Promise<void>;
 }

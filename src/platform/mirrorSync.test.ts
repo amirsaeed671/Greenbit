@@ -35,6 +35,10 @@ class MemoryMirror implements MirrorBridge {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
   }
+  device = '';
+  async setDevice(d: string) {
+    this.device = d;
+  }
   async setSync(c: unknown) {
     this.config = c;
   }
