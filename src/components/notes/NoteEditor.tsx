@@ -46,7 +46,7 @@ function Btn({ on, label, onClick, children, disabled }: { on?: boolean; label: 
   );
 }
 
-function Toolbar({ editor, source, setSource }: { editor: Editor; source: boolean; setSource: (v: boolean) => void }) {
+function Toolbar({ editor, source, setSource, onHide }: { editor: Editor; source: boolean; setSource: (v: boolean) => void; onHide: () => void }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -125,6 +125,9 @@ function Toolbar({ editor, source, setSource }: { editor: Editor; source: boolea
       <Btn label={source ? 'Show formatted' : 'Edit Markdown source'} on={source} onClick={() => setSource(!source)}>
         {source ? 'Aa' : 'MD'}
       </Btn>
+      <Btn label="Hide formatting toolbar" onClick={onHide}>
+        ✕
+      </Btn>
     </div>
   );
 }
@@ -138,9 +141,21 @@ function Toolbar({ editor, source, setSource }: { editor: Editor; source: boolea
  */
 export const usable = (e: Editor | null): e is Editor => !!e && !e.isDestroyed;
 
+/** Remembers whether the formatting toolbar was left open (this device only). */
+const TOOLS_PREF = 'gb-note-toolbar';
+function readToolsPref(): boolean {
+  try {
+    return localStorage.getItem(TOOLS_PREF) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function NoteEditor({ value, onChange, docKey, revision = 0, placeholder = 'Write something… Markdown shortcuts work: # heading, - list, [ ] checklist, ``` code' }: Props) {
   const [source, setSource] = useState(false);
   const [raw, setRaw] = useState(value);
+  // The toolbar is hidden until asked for: Markdown typed into the note is formatted as you go.
+  const [tools, setTools] = useState(readToolsPref);
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
 
@@ -189,10 +204,26 @@ export default function NoteEditor({ value, onChange, docKey, revision = 0, plac
     setSource(on);
   };
 
+  const showTools = (on: boolean) => {
+    if (!on && source) toggleSource(false);
+    setTools(on);
+    try {
+      localStorage.setItem(TOOLS_PREF, on ? '1' : '0');
+    } catch {
+      /* private mode: just this session */
+    }
+  };
+
   if (!usable(editor)) return null;
   return (
     <div className="note-editor">
-      <Toolbar editor={editor} source={source} setSource={toggleSource} />
+      {tools ? (
+        <Toolbar editor={editor} source={source} setSource={toggleSource} onHide={() => showTools(false)} />
+      ) : (
+        <button type="button" className="note-tools-toggle" aria-label="Show formatting toolbar" title="Formatting" onMouseDown={(e) => e.preventDefault()} onClick={() => showTools(true)}>
+          Aa
+        </button>
+      )}
       {source ? (
         <textarea
           className="note-source"
