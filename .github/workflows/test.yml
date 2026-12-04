@@ -34,5 +34,8 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
+      - name: Check core.js is bundle-safe and sync vectors are current
+        run: npm run check:core
+
       - name: Run tests
         run: npm test -- --reporter=verbose

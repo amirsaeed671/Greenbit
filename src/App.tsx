@@ -63,7 +63,7 @@ export const routes = [
   },
 ];
 
-const router = createBrowserRouter(routes);
+export const router = createBrowserRouter(routes);
 
 /** Keeps "today" correct when the app resumes or stays open across midnight. */
 function useDateRollover() {

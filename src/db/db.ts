@@ -8,9 +8,7 @@ export interface KV {
   hlc?: string;
 }
 
-/** Tables whose records sync between devices. */
-export const SYNCED = ['habits', 'entries', 'projects', 'labels', 'tasks', 'notes', 'goals'] as const;
-export type SyncedTable = (typeof SYNCED)[number];
+export { SYNCED, type SyncedTable } from '../core/synced';
 
 export class GreenbitDB extends Dexie {
   habits!: Table<Habit, string>;

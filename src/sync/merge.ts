@@ -1,6 +1,6 @@
 import { newer } from '../core/hlc';
 import type { SyncMeta } from '../core/types';
-import { SYNCED, type SyncedTable } from '../db/db';
+import { SYNCED, type SyncedTable } from '../core/synced';
 
 type Rec = { id: string } & SyncMeta;
 

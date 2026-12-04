@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { db, SYNCED } from '../db/db';
 import { repo } from '../db/repo';
+import { platform, setRelayOverride } from '../platform';
 import { b64u, deriveKeys, open, seal, type ChainKeys } from './crypto';
 import { mergeStates, type SyncState } from './merge';
 
@@ -35,7 +36,6 @@ export const useSync = create<SyncStatus>(() => ({ enabled: false, phase: 'off',
 
 const CONFIG = 'sync:config';
 const STATE = 'sync:state';
-const ENDPOINT = '/api/sync';
 
 let keys: ChainKeys | null = null;
 let running: Promise<void> | null = null;
@@ -61,6 +61,21 @@ export function defaultDeviceName(): string {
 
 async function getConfig(): Promise<SyncConfig | null> {
   return ((await db.local.get(CONFIG))?.value as SyncConfig | undefined) ?? null;
+}
+
+/**
+ * Android: give the native side the chain seed and this device's identity, so widgets and
+ * background work can sync while the app is closed (null when this device leaves sync).
+ */
+export async function handOffToNative(): Promise<void> {
+  const mirror = platform.mirror;
+  if (!mirror) return;
+  const c = await getConfig();
+  try {
+    await mirror.setSync(c ? { seed: c.seed, deviceId: await repo.deviceId(), deviceName: c.deviceName, relayUrl: platform.relayUrl() } : null);
+  } catch (e) {
+    logSync(`native handoff failed: ${(e as Error).message}`);
+  }
 }
 
 export async function getSeed(): Promise<Uint8Array | null> {
@@ -111,7 +126,7 @@ async function request(method: 'GET' | 'PUT' | 'DELETE', body?: unknown, etag?: 
 }
 
 function rawRequest(method: 'GET' | 'PUT' | 'DELETE', body?: unknown, etag?: string): Promise<Response> {
-  return fetch(ENDPOINT, {
+  return fetch(platform.relayUrl(), {
     method,
     headers: {
       authorization: `Bearer ${keys!.relayKey}`,
@@ -313,6 +328,7 @@ export async function enableSync(seed: Uint8Array, deviceName = defaultDeviceNam
   await db.local.delete(STATE);
   keys = await deriveKeys(seed);
   useSync.setState({ enabled: true, phase: 'idle', fingerprint: keys.fingerprint, error: undefined, devices: {}, failures: 0, needsAttention: false });
+  await handOffToNative();
   await syncNow();
 }
 
@@ -320,11 +336,24 @@ export async function renameDevice(name: string) {
   const c = await getConfig();
   if (!c) return;
   await db.local.put({ key: CONFIG, value: { ...c, deviceName: name.trim() || defaultDeviceName() } });
+  await handOffToNative();
   void syncNow();
 }
 
 export async function getDeviceName() {
   return (await getConfig())?.deviceName ?? defaultDeviceName();
+}
+
+/**
+ * Use another relay (a self-hosted copy of api/sync), or null for the default. The saved version
+ * tag belongs to the old relay, so it's dropped and the next sync merges and uploads everything.
+ */
+export async function setRelayUrl(url: string | null) {
+  setRelayOverride(url);
+  await db.local.delete(STATE);
+  logSync(`relay set to ${platform.relayUrl()}`);
+  await handOffToNative();
+  if (useSync.getState().enabled) await syncNow();
 }
 
 /** Pull the full relay copy, merge everything and overwrite the relay with the result. */
@@ -337,6 +366,7 @@ export async function leaveSync() {
   window.clearTimeout(retryTimer);
   await db.local.bulkDelete([CONFIG, STATE]);
   keys = null;
+  await handOffToNative();
   useSync.setState({ enabled: false, phase: 'off', lastSyncedAt: undefined, error: undefined, fingerprint: undefined, devices: {}, failures: 0, needsAttention: false });
 }
 
@@ -372,6 +402,7 @@ export function startSyncEngine(): () => void {
     if (!c) return;
     keys = await deriveKeys(b64u.dec(c.seed));
     useSync.setState({ enabled: true, phase: 'idle', fingerprint: keys.fingerprint });
+    void handOffToNative();
     void syncNow();
   })();
 

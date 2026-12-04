@@ -1,0 +1,29 @@
+{
+  "about": "seed (base64url) → relay key (hex), raw AES key (hex) and fingerprint. HKDF-SHA256, salt \"greenbit-sync-v1\", info relay-key / encryption-key / fingerprint.",
+  "cases": [
+    {
+      "seed": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "relayKey": "caf9d2fb0417cc524598ee9fdfb56a49d8d47fd9aa296df03ce5142e0e8b49cc",
+      "encKey": "ef480eb2dc3fb00aebb762bba59db486c80108823ca980e17a0792371f456e51",
+      "fingerprint": "F90B-6637"
+    },
+    {
+      "seed": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "relayKey": "0d562a9295feeb54a006b1161ebe30e2a66c5462191ba7b274035b7d993f0cd9",
+      "encKey": "dc44c7d66ab9c977bb3c0a09d55be9b114f0bb8ea4dcf9603d45790f6d09acb5",
+      "fingerprint": "0511-B5E4"
+    },
+    {
+      "seed": "__jx6uPc1c7HwLmyq6Sdlo-IgXpzbGVeV1BJQjs0LSY",
+      "relayKey": "3245026fe6866ce2d6884b75735226e8e91447c1c1fca631e72c2fc623507789",
+      "encKey": "b108365dd8dfe5904efa6cb5480d1e148c82a3a712518b86382136e300c06cfe",
+      "fingerprint": "BAC1-EFD2"
+    },
+    {
+      "seed": "UWoPIMWes1RpAif4nbZLbAHa_5C1TmME2fKXqE1mO9w",
+      "relayKey": "a8abef370ae8822adabba334f66b5b6ef98cff996c585aff449e24ee330c77f3",
+      "encKey": "0bb59c5ae69beb8c6591c5e085081dfcfdf4eb72810795c5a63b87cd3b2ecc55",
+      "fingerprint": "4105-35EE"
+    }
+  ]
+}

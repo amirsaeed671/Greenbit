@@ -63,4 +63,25 @@ describe('relay', () => {
     expect((await handle(req('DELETE'), s)).status).toBe(204);
     expect(s.size).toBe(0);
   });
+  it('answers CORS preflight for the Android app and exposes the etag', async () => {
+    const s = new MemoryStore();
+    const pre = await handle(new Request('https://x/api/sync', { method: 'OPTIONS', headers: { origin: 'https://localhost', 'access-control-request-method': 'PUT' } }), s);
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('access-control-allow-origin')).toBe('https://localhost');
+    expect(pre.headers.get('access-control-allow-headers')).toContain('if-none-match');
+    const put = await handle(req('PUT', { data: 'abc', ifMatch: null }, { origin: 'https://localhost' }), s);
+    expect(put.headers.get('access-control-allow-origin')).toBe('https://localhost');
+    expect(put.headers.get('access-control-expose-headers')).toBe('etag');
+    const etag = put.headers.get('etag')!;
+    const nm = await handle(req('GET', undefined, { origin: 'https://localhost', 'if-none-match': etag }), s);
+    expect(nm.status).toBe(304);
+    expect(nm.headers.get('access-control-allow-origin')).toBe('https://localhost');
+  });
+  it('sends no CORS headers to other origins or same-origin requests', async () => {
+    const s = new MemoryStore();
+    expect((await handle(req('GET', undefined, { origin: 'https://evil.example' }), s)).headers.get('access-control-allow-origin')).toBeNull();
+    expect((await handle(req('GET'), s)).headers.get('access-control-allow-origin')).toBeNull();
+    const pre = await handle(new Request('https://x/api/sync', { method: 'OPTIONS', headers: { origin: 'https://evil.example' } }), s);
+    expect(pre.headers.get('access-control-allow-origin')).toBeNull();
+  });
 });

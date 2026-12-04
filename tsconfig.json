@@ -13,7 +13,8 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "paths": { "@platform-impl": ["./src/platform/web.ts"] },
     "types": ["node", "vite/client", "vite-plugin-pwa/client", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "scripts", "server", "api", "vite.config.ts"]
+  "include": ["src", "scripts", "server", "api", "core-bundle", "vite.config.ts", "capacitor.config.ts"]
 }

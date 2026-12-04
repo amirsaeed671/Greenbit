@@ -1,0 +1,103 @@
+{
+  "about": "Clock steps: each op gives the encoded stamp after it. tick = local edit, receive = remote stamp observed. A null start is { ms: 0, counter: 0 }.",
+  "runs": [
+    {
+      "device": "dev1",
+      "start": null,
+      "ops": [
+        {
+          "op": "tick",
+          "now": 1000,
+          "expect": "0000000rs:0000:dev1"
+        },
+        {
+          "op": "tick",
+          "now": 1000,
+          "expect": "0000000rs:0001:dev1"
+        },
+        {
+          "op": "tick",
+          "now": 999,
+          "expect": "0000000rs:0002:dev1"
+        },
+        {
+          "op": "tick",
+          "now": 2000,
+          "expect": "0000001jk:0000:dev1"
+        }
+      ]
+    },
+    {
+      "device": "phone-w",
+      "start": "0000003uw:0003:phone-w",
+      "ops": [
+        {
+          "op": "receive",
+          "remote": "0000003uw:0007:web",
+          "now": 4000,
+          "expect": "0000003uw:0008:phone-w"
+        },
+        {
+          "op": "receive",
+          "remote": "000000334:0009:web",
+          "now": 4000,
+          "expect": "0000003uw:0009:phone-w"
+        },
+        {
+          "op": "receive",
+          "remote": "0000006y0:0002:web",
+          "now": 6000,
+          "expect": "0000006y0:0003:phone-w"
+        },
+        {
+          "op": "tick",
+          "now": 7000,
+          "expect": "0000006y0:0004:phone-w"
+        },
+        {
+          "op": "receive",
+          "remote": "000000001:0000:old",
+          "now": 1765000000000,
+          "expect": "0mitvfg1s:0000:phone-w"
+        },
+        {
+          "op": "tick",
+          "now": 1765000000000,
+          "expect": "0mitvfg1s:0001:phone-w"
+        }
+      ]
+    },
+    {
+      "device": "a:b",
+      "start": null,
+      "ops": [
+        {
+          "op": "receive",
+          "remote": "00000000a:0001:x:y",
+          "now": 5,
+          "expect": "00000000a:0002:a:b"
+        }
+      ]
+    }
+  ],
+  "decode": [
+    {
+      "stamp": "0000000rs:0000:dev1",
+      "ms": 1000,
+      "counter": 0,
+      "device": "dev1"
+    },
+    {
+      "stamp": "00000003v:000a:a:b:c",
+      "ms": 139,
+      "counter": 10,
+      "device": "a:b:c"
+    },
+    {
+      "stamp": "0miuxv7k0:00zz:abc",
+      "ms": 1765064560896,
+      "counter": 1295,
+      "device": "abc"
+    }
+  ]
+}

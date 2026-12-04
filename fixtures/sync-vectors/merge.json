@@ -1,0 +1,950 @@
+{
+  "about": "mergeStates(local, remote, now) → result. `now` is epoch ms; result.state.at is new Date(now).toISOString().",
+  "now": 1796817600000,
+  "cases": [
+    {
+      "name": "first device: nothing on the relay",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:p",
+              "title": "a@2:0:p"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": null,
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "2:0:p",
+                "title": "a@2:0:p"
+              }
+            ],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {},
+        "purge": {},
+        "remoteChanged": true,
+        "maxHlc": "2:0:p"
+      }
+    },
+    {
+      "name": "remote only",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [
+            {
+              "id": "n",
+              "hlc": "1:0:w",
+              "title": "n@1:0:w"
+            }
+          ],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [],
+            "notes": [
+              {
+                "id": "n",
+                "hlc": "1:0:w",
+                "title": "n@1:0:w"
+              }
+            ],
+            "goals": []
+          }
+        },
+        "toLocal": {
+          "notes": [
+            {
+              "id": "n",
+              "hlc": "1:0:w",
+              "title": "n@1:0:w"
+            }
+          ]
+        },
+        "purge": {},
+        "remoteChanged": false,
+        "maxHlc": "1:0:w"
+      }
+    },
+    {
+      "name": "remote newer wins",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "1:0:p",
+              "title": "a@1:0:p"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:w",
+              "title": "a@2:0:w"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "2:0:w",
+                "title": "a@2:0:w"
+              }
+            ],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:w",
+              "title": "a@2:0:w"
+            }
+          ]
+        },
+        "purge": {},
+        "remoteChanged": false,
+        "maxHlc": "2:0:w"
+      }
+    },
+    {
+      "name": "local newer wins",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "3:0:p",
+              "title": "a@3:0:p"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:w",
+              "title": "a@2:0:w"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "3:0:p",
+                "title": "a@3:0:p"
+              }
+            ],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {},
+        "purge": {},
+        "remoteChanged": true,
+        "maxHlc": "3:0:p"
+      }
+    },
+    {
+      "name": "equal stamps are the same version",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:p",
+              "title": "local copy"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:p",
+              "title": "remote copy"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "2:0:p",
+                "title": "local copy"
+              }
+            ],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {},
+        "purge": {},
+        "remoteChanged": false,
+        "maxHlc": "2:0:p"
+      }
+    },
+    {
+      "name": "counter breaks a same-ms tie",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:1:p",
+              "title": "a@2:1:p"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:z",
+              "title": "a@2:0:z"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "2:1:p",
+                "title": "a@2:1:p"
+              }
+            ],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {},
+        "purge": {},
+        "remoteChanged": true,
+        "maxHlc": "2:1:p"
+      }
+    },
+    {
+      "name": "device id breaks a full tie",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:p-w",
+              "title": "a@2:0:p-w"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:p",
+              "title": "a@2:0:p"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "2:0:p-w",
+                "title": "a@2:0:p-w"
+              }
+            ],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {},
+        "purge": {},
+        "remoteChanged": true,
+        "maxHlc": "2:0:p-w"
+      }
+    },
+    {
+      "name": "recent tombstone wins and is kept",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "1:0:p",
+              "title": "a@1:0:p"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "5:0:w",
+              "title": "a@5:0:w",
+              "deletedAt": "2026-12-01T00:00:00.000Z"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "5:0:w",
+                "title": "a@5:0:w",
+                "deletedAt": "2026-12-01T00:00:00.000Z"
+              }
+            ],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "5:0:w",
+              "title": "a@5:0:w",
+              "deletedAt": "2026-12-01T00:00:00.000Z"
+            }
+          ]
+        },
+        "purge": {},
+        "remoteChanged": false,
+        "maxHlc": "5:0:w"
+      }
+    },
+    {
+      "name": "old tombstone is purged everywhere",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "5:0:p",
+              "title": "a@5:0:p",
+              "deletedAt": "2026-09-01T00:00:00.000Z"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "5:0:p",
+              "title": "a@5:0:p",
+              "deletedAt": "2026-09-01T00:00:00.000Z"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {},
+        "purge": {
+          "tasks": [
+            "a"
+          ]
+        },
+        "remoteChanged": true,
+        "maxHlc": "5:0:p"
+      }
+    },
+    {
+      "name": "edit after delete resurrects",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [
+            {
+              "id": "h",
+              "hlc": "9:0:p",
+              "title": "h@9:0:p"
+            }
+          ],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [
+            {
+              "id": "h",
+              "hlc": "5:0:w",
+              "title": "h@5:0:w",
+              "deletedAt": "2026-12-01T00:00:00.000Z"
+            }
+          ],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [
+              {
+                "id": "h",
+                "hlc": "9:0:p",
+                "title": "h@9:0:p"
+              }
+            ],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [],
+            "notes": [],
+            "goals": []
+          }
+        },
+        "toLocal": {},
+        "purge": {},
+        "remoteChanged": true,
+        "maxHlc": "9:0:p"
+      }
+    },
+    {
+      "name": "settings: remote newer",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [],
+          "goals": []
+        },
+        "settings": {
+          "value": {
+            "weekStartsOn": 1
+          },
+          "hlc": "1:0:p"
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [],
+          "goals": []
+        },
+        "settings": {
+          "value": {
+            "weekStartsOn": 0
+          },
+          "hlc": "2:0:w"
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [],
+            "notes": [],
+            "goals": []
+          },
+          "settings": {
+            "value": {
+              "weekStartsOn": 0
+            },
+            "hlc": "2:0:w"
+          }
+        },
+        "toLocal": {},
+        "settingsToLocal": {
+          "value": {
+            "weekStartsOn": 0
+          },
+          "hlc": "2:0:w"
+        },
+        "purge": {},
+        "remoteChanged": false,
+        "maxHlc": ""
+      }
+    },
+    {
+      "name": "settings: local only",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [],
+          "goals": []
+        },
+        "settings": {
+          "value": {
+            "weekStartsOn": 0
+          },
+          "hlc": "1:0:p"
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [],
+          "projects": [],
+          "labels": [],
+          "tasks": [],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [],
+            "projects": [],
+            "labels": [],
+            "tasks": [],
+            "notes": [],
+            "goals": []
+          },
+          "settings": {
+            "value": {
+              "weekStartsOn": 0
+            },
+            "hlc": "1:0:p"
+          }
+        },
+        "toLocal": {},
+        "purge": {},
+        "remoteChanged": true,
+        "maxHlc": ""
+      }
+    },
+    {
+      "name": "mixed tables",
+      "local": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [
+            {
+              "id": "e1",
+              "hlc": "3:0:p",
+              "title": "e1@3:0:p"
+            }
+          ],
+          "projects": [],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "1:0:p",
+              "title": "a@1:0:p"
+            },
+            {
+              "id": "b",
+              "hlc": "4:0:p",
+              "title": "b@4:0:p"
+            }
+          ],
+          "notes": [],
+          "goals": [
+            {
+              "id": "g",
+              "hlc": "1:0:p",
+              "title": "g@1:0:p"
+            }
+          ]
+        }
+      },
+      "remote": {
+        "v": 1,
+        "at": "1970-01-01T00:00:00.000Z",
+        "tables": {
+          "habits": [],
+          "entries": [
+            {
+              "id": "e1",
+              "hlc": "3:0:p",
+              "title": "e1@3:0:p"
+            }
+          ],
+          "projects": [
+            {
+              "id": "p",
+              "hlc": "1:0:w",
+              "title": "p@1:0:w"
+            }
+          ],
+          "labels": [],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:w",
+              "title": "a@2:0:w"
+            },
+            {
+              "id": "c",
+              "hlc": "1:0:w",
+              "title": "c@1:0:w"
+            }
+          ],
+          "notes": [],
+          "goals": []
+        }
+      },
+      "expect": {
+        "state": {
+          "v": 1,
+          "at": "2026-12-09T12:00:00.000Z",
+          "tables": {
+            "habits": [],
+            "entries": [
+              {
+                "id": "e1",
+                "hlc": "3:0:p",
+                "title": "e1@3:0:p"
+              }
+            ],
+            "projects": [
+              {
+                "id": "p",
+                "hlc": "1:0:w",
+                "title": "p@1:0:w"
+              }
+            ],
+            "labels": [],
+            "tasks": [
+              {
+                "id": "a",
+                "hlc": "2:0:w",
+                "title": "a@2:0:w"
+              },
+              {
+                "id": "b",
+                "hlc": "4:0:p",
+                "title": "b@4:0:p"
+              },
+              {
+                "id": "c",
+                "hlc": "1:0:w",
+                "title": "c@1:0:w"
+              }
+            ],
+            "notes": [],
+            "goals": [
+              {
+                "id": "g",
+                "hlc": "1:0:p",
+                "title": "g@1:0:p"
+              }
+            ]
+          }
+        },
+        "toLocal": {
+          "projects": [
+            {
+              "id": "p",
+              "hlc": "1:0:w",
+              "title": "p@1:0:w"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "a",
+              "hlc": "2:0:w",
+              "title": "a@2:0:w"
+            },
+            {
+              "id": "c",
+              "hlc": "1:0:w",
+              "title": "c@1:0:w"
+            }
+          ]
+        },
+        "purge": {},
+        "remoteChanged": true,
+        "maxHlc": "4:0:p"
+      }
+    }
+  ]
+}

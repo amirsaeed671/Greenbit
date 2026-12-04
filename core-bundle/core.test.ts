@@ -1,0 +1,226 @@
+// @vitest-environment node
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import vm from 'node:vm';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Entry, Habit, Note, Project, Task } from '../src/core/types';
+import { call, completeTask, habitsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
+
+const TODAY = '2026-12-09'; // a Wednesday
+let seq = 0;
+const task = (over: Partial<Task> = {}): Task => ({ id: `t${++seq}`, title: `Task ${seq}`, priority: 4, labels: [], reminders: [], order: seq, createdAt: '2026-12-01', hlc: '1', ...over });
+const project = (id: string, name: string, over: Partial<Project> = {}): Project => ({ id, name, color: 'blue', order: 0, hlc: '1', ...over });
+const state = (tables: CoreState['tables'], settings?: object): CoreState => ({ tables, settings: settings ? { value: settings } : undefined });
+const titles = (m: ReturnType<typeof tasksModel>) => m.sections.map((s) => [s.title, s.rows.map((r) => r.title)]);
+
+describe('tasks model', () => {
+  const tasks = [
+    task({ title: 'late', dueDate: '2026-12-07' }),
+    task({ title: 'today p1', dueDate: TODAY, priority: 1 }),
+    task({ title: 'today 9am', dueDate: TODAY, dueTime: '09:00' }),
+    task({ title: 'today 6pm', dueDate: TODAY, dueTime: '18:00', projectId: 'home' }),
+    task({ title: 'tomorrow', dueDate: '2026-12-10', projectId: 'home' }),
+    task({ title: 'in a month', dueDate: '2027-01-15' }),
+    task({ title: 'someday' }),
+    task({ title: 'done', dueDate: TODAY, completedAt: '2026-12-09T08:00:00Z' }),
+    task({ title: 'deleted', dueDate: TODAY, deletedAt: '2026-12-09T08:00:00Z' }),
+    task({ title: 'archived project', projectId: 'old' }),
+  ];
+  const s = state({ tasks, projects: [project('home', 'Home'), project('old', 'Old', { archivedAt: '2026-11-01' })] });
+
+  it('Today: overdue on top, then today in the app’s order (timed first, then priority)', () => {
+    const m = tasksModel(s, { kind: 'today' }, TODAY, '12:00');
+    expect(titles(m)).toEqual([
+      ['Overdue', ['late']],
+      ['Today', ['today 9am', 'today 6pm', 'today p1']],
+    ]);
+    expect(m.count).toBe(4);
+    const nine = m.sections[1].rows[0];
+    expect(nine.due).toBe('9:00 AM');
+    expect(nine.overdue).toBe(true); // 9am has passed at noon
+    expect(m.sections[1].rows[1]).toMatchObject({ projectName: 'Home', projectColor: '#3b7ddd', overdue: false });
+    expect(m.sections[0].rows[0]).toMatchObject({ due: 'Dec 7', dueTone: 'overdue' });
+  });
+
+  it('Upcoming: same range and order as the Upcoming page, empty days dropped', () => {
+    const m = tasksModel(s, { kind: 'upcoming' }, TODAY);
+    expect(titles(m)).toEqual([
+      ['Overdue', ['late']],
+      ['Dec 9 · Today', ['today 9am', 'today 6pm', 'today p1']],
+      ['Dec 10 · Tomorrow', ['tomorrow']],
+      ['Later', ['in a month']],
+      ['No date', ['someday', 'archived project']],
+    ]);
+    expect(m.sections[2].date).toBe('2026-12-10');
+  });
+
+  it('Overdue, Inbox, a project and a picked date', () => {
+    expect(titles(tasksModel(s, { kind: 'overdue' }, TODAY, '10:00'))).toEqual([['Overdue', ['late', 'today 9am']]]);
+    // Tasks in an archived project count as Inbox for the widget, as they have nowhere else to show.
+    expect(titles(tasksModel(s, { kind: 'inbox' }, TODAY))).toEqual([['Inbox', ['late', 'today 9am', 'today p1', 'in a month', 'someday', 'archived project']]]);
+    expect(titles(tasksModel(s, { kind: 'project', id: 'home' }, TODAY))).toEqual([['Home', ['today 6pm', 'tomorrow']]]);
+    const gone = tasksModel(s, { kind: 'project', id: 'old' }, TODAY);
+    expect(gone.title).toBe('Project not found');
+    expect(gone.count).toBe(0);
+    const d = tasksModel(s, { kind: 'date', date: '2026-12-10' }, TODAY);
+    expect(d.title).toBe('Tomorrow');
+    expect(titles(d)).toEqual([['Tomorrow', ['tomorrow']]]);
+    // An empty picked date still has its section, so the widget can offer "add here".
+    expect(tasksModel(s, { kind: 'date', date: '2026-12-25' }, TODAY).sections).toHaveLength(1);
+  });
+
+  it('Completed: last 7 days, newest first, recurring tasks through their completions', () => {
+    const c = state({
+      tasks: [
+        task({ title: 'yesterday', completedAt: '2026-12-08T10:00:00Z' }),
+        task({ title: 'eight days ago', completedAt: '2026-12-01T10:00:00Z' }),
+        task({ title: 'daily run', dueDate: '2026-12-10', recurrence: { freq: 'daily', interval: 1 }, completions: ['2026-12-02', '2026-12-09'] }),
+        task({ title: 'old series', dueDate: '2026-12-20', recurrence: { freq: 'weekly', interval: 1 }, completions: ['2026-11-20'] }),
+        task({ title: 'open' }),
+      ],
+    });
+    const m = tasksModel(c, { kind: 'completed' }, TODAY);
+    expect(titles(m)).toEqual([['Last 7 days', ['daily run', 'yesterday']]]);
+    expect(m.sections[0].rows[0]).toMatchObject({ completed: true, canReopen: false, completedOn: '2026-12-09', recurrence: 'Every day' });
+    expect(m.sections[0].rows[1]).toMatchObject({ completed: true, canReopen: true, completedOn: '2026-12-08' });
+  });
+
+  it('completing moves a recurring task on; reopening clears completedAt', () => {
+    const r = completeTask(task({ dueDate: TODAY, recurrence: { freq: 'weekly', interval: 1 } }), TODAY, '2026-12-09T09:00:00Z');
+    expect(r.dueDate).toBe('2026-12-16');
+    expect(r.completions).toEqual([TODAY]);
+    expect(r.completedAt).toBeUndefined();
+    const done = completeTask(task(), TODAY, '2026-12-09T09:00:00Z');
+    expect(done.completedAt).toBe('2026-12-09T09:00:00Z');
+    expect('completedAt' in reopenTask(done)).toBe(false);
+  });
+});
+
+describe('quick add', () => {
+  const s = state({ projects: [project('home', 'Home')] });
+  it('uses Greenbit’s parser: date, time, recurrence, priority, known project', () => {
+    const r = quickAdd('Pay rent every month on the 1st p1 #Home 9am', TODAY, s);
+    expect(r.title).toBe('Pay rent');
+    expect(r.priority).toBe(1);
+    expect(r.projectId).toBe('home');
+    expect(r.dueDate).toBe('2027-01-01');
+    expect(r.dueTime).toBe('09:00');
+    expect(r.recurrence).toBe('Every month on the 1st');
+    expect(r.tokens.map((t) => t.kind).sort()).toEqual(['priority', 'project', 'recurrence', 'time']);
+    expect(r.task).toMatchObject({ title: 'Pay rent', projectId: 'home', priority: 1, labels: [], reminders: [], createdAt: TODAY });
+  });
+  it('a new #project is created on save; chips fill what the text doesn’t say', () => {
+    const r = quickAdd('Buy paint #Garage', TODAY, s, { dueDate: '2026-12-10', priority: 2, projectId: 'home' });
+    expect(r.newProject).toEqual({ name: 'Garage', color: 'berry' }); // same pick as taskRepo.resolveNames
+    expect(r.projectId).toBeUndefined();
+    expect(r.projectName).toBe('Garage');
+    expect(r.dueDate).toBe('2026-12-10');
+    expect(r.due).toBe('Tomorrow');
+    expect(r.priority).toBe(2);
+    expect(quickAdd('Buy paint', TODAY, s, { projectId: 'home' }).projectName).toBe('Home');
+    expect(quickAdd('Buy paint', TODAY, s, { projectId: 'gone' }).projectName).toBe('Inbox');
+  });
+  it('@labels and !reminders stay in the title and are flagged', () => {
+    const r = quickAdd('Call mum @family tomorrow !30m', TODAY, s);
+    expect(r.unsupported.sort()).toEqual(['label', 'reminder']);
+    expect(r.title).toBe('Call mum @family !30m');
+    expect(r.dueDate).toBe('2026-12-10');
+    expect(r.task!.labels).toEqual([]);
+    expect(r.task!.reminders).toEqual([]);
+    expect(quickAdd('   ', TODAY, s).task).toBeNull();
+  });
+});
+
+describe('habits model', () => {
+  const h = (over: Partial<Habit>): Habit => ({ id: 'h', name: 'Read', unit: 'pages', frequency: 'daily', minimum: 5, target: 10, stretch: 20, plant: 'tulip', createdAt: '2026-11-01', ...over });
+  const e = (habitId: string, date: string, volume: number, i = 0): Entry => ({ id: `${habitId}-${date}-${i}`, habitId, date, volume, updatedAt: `${date}T0${i}:00:00Z` });
+
+  it('progress in the current period for daily, weekly and monthly habits, honouring week start', () => {
+    const habits = [h({ id: 'd' }), h({ id: 'w', frequency: 'weekly', minimum: 2, target: 3, stretch: 5 }), h({ id: 'm', frequency: 'monthly', minimum: 10, target: 20, stretch: 30 }), h({ id: 'a', archivedAt: '2026-12-01' })];
+    // Sunday Dec 6 is in this week only when weeks start on Sunday.
+    const entries = [e('d', TODAY, 12), e('w', '2026-12-06', 1), e('w', '2026-12-08', 1), e('m', '2026-12-01', 15), e('m', '2026-11-30', 99)];
+    const mon = habitsModel(state({ habits, entries }), TODAY, 1);
+    expect(mon.map((r) => [r.id, r.volume, r.tier, r.period])).toEqual([
+      ['d', 12, 'target', 'today'],
+      ['w', 1, 'below', 'this week'],
+      ['m', 15, 'minimum', 'this month'],
+    ]);
+    const sun = habitsModel(state({ habits, entries }, { weekStartsOn: 0 }), TODAY);
+    expect(sun.find((r) => r.id === 'w')!.volume).toBe(2);
+    expect(mon[0].plant).toMatchObject({ species: 'tulip', leaf: '#3F9A62' });
+  });
+
+  it('streak and plant stage come from the app’s own rules', () => {
+    const days = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', TODAY];
+    const r = habitsModel(state({ habits: [h({ id: 'd' })], entries: days.map((d) => e('d', d, 10)) }), TODAY, 1)[0];
+    expect(r.streak).toBe(7);
+    expect(r.plant.stage).toBe('bloom');
+  });
+
+  it('most-used amount: the commonest of the last 20 entries, most recent on a tie, 1 when none', () => {
+    const list = [e('x', '2026-12-01', 5), e('x', '2026-12-02', 5), e('x', '2026-12-03', 10), e('x', '2026-12-04', 10), e('y', '2026-12-04', 7)];
+    expect(mostUsedAmount(list, 'x')).toBe(10);
+    expect(mostUsedAmount([...list, e('x', '2026-11-01', 5)], 'x')).toBe(5);
+    expect(mostUsedAmount(list, 'none')).toBe(1);
+    const many = [...Array.from({ length: 20 }, (_, i) => e('z', `2026-12-${String(i + 1).padStart(2, '0')}`, 3)), ...Array.from({ length: 30 }, (_, i) => e('z', `2026-10-${String(i + 1).padStart(2, '0')}`, 8))];
+    expect(mostUsedAmount(many, 'z')).toBe(3);
+  });
+});
+
+describe('notes model', () => {
+  const n = (id: string, over: Partial<Note>): Note => ({ id, title: id, body: '', pinned: false, labels: [], createdAt: '2026-12-01T00:00:00Z', ...over });
+  it('pinned first, then most recently updated; deleted notes left out', () => {
+    const m = notesModel(state({ notes: [n('old', { updatedAt: '2026-12-01T00:00:00Z' }), n('new', { updatedAt: '2026-12-08T00:00:00Z' }), n('pin', { pinned: true, updatedAt: '2026-11-01T00:00:00Z' }), n('gone', { deletedAt: 'x' }), n('', { title: '  ' })] }));
+    expect(m.map((x) => x.title)).toEqual(['pin', 'new', 'old', 'Untitled']);
+  });
+  it('previews are plain text', () => {
+    const md = '# Plan\n\n- [ ] **Buy** _milk_\n- [x] ~~eggs~~\n1. call [Sam](https://x.y)\n\n> quote `code`\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nlet x = 1;\n```';
+    expect(plainText(md)).toBe('Plan\nBuy milk\neggs\ncall Sam\nquote code\n a b \n 1 2 \nlet x = 1;');
+  });
+  it('quick notes keep plain text as typed', () => {
+    const q = quickNote(' Groceries ', 'milk\n- not a list\n# not a heading', '2026-12-09T10:00:00Z');
+    expect(q.title).toBe('Groceries');
+    expect(q.body).toBe('milk  \n\\- not a list  \n\\# not a heading');
+    expect(plainText(q.body)).toContain('not a list');
+  });
+});
+
+describe('reminders', () => {
+  it('lists upcoming fire times as local times, open tasks only', () => {
+    const tasks = [
+      task({ id: 'a', title: 'A', dueDate: TODAY, dueTime: '10:00', reminders: [{ id: 'r1', type: 'relative', minutesBefore: 30 }] }),
+      task({ id: 'b', title: 'B', reminders: [{ id: 'r2', type: 'absolute', at: '2026-12-09T08:00' }] }),
+      task({ id: 'c', title: 'C', completedAt: 'x', reminders: [{ id: 'r3', type: 'absolute', at: '2026-12-10T08:00' }] }),
+      task({ id: 'd', title: 'D', reminders: [{ id: 'r4', type: 'relative', minutesBefore: 5 }] }),
+    ];
+    expect(reminderTimes(state({ tasks }), '2026-12-09T09:00')).toEqual([{ key: 'a|r1|2026-12-09T09:30', taskId: 'a', title: 'A', atLocal: '2026-12-09T09:30' }]);
+  });
+});
+
+describe('core.js bundle', () => {
+  let core: { call(name: string, args: string): string };
+  beforeAll(() => {
+    const out = join(mkdtempSync(join(tmpdir(), 'core-')), 'core.js');
+    execFileSync(process.execPath, ['core-bundle/build.mjs', '--out', out]);
+    // A bare context: only the language built-ins, like JavaScriptSandbox or QuickJS.
+    const ctx = vm.createContext({});
+    vm.runInContext(readFileSync(out, 'utf8'), ctx);
+    core = vm.runInContext('GreenbitCore', ctx);
+  });
+
+  it('runs in a bare JS engine and gives the same answers as the sources', () => {
+    const s = state({ tasks: [task({ title: 'x', dueDate: TODAY }), task({ title: 'y', dueDate: '2026-12-01' })] });
+    const viaBundle = JSON.parse(core.call('tasksModel', JSON.stringify([s, { kind: 'today' }, TODAY, '12:00'])));
+    expect(viaBundle.ok).toEqual(JSON.parse(JSON.stringify(tasksModel(s, { kind: 'today' }, TODAY, '12:00'))));
+    expect(JSON.parse(core.call('version', '[]'))).toEqual({ ok: 1 });
+    expect(JSON.parse(core.call('quickAdd', JSON.stringify(['Tea tomorrow 5pm', TODAY, state({})]))).ok.dueTime).toBe('17:00');
+  });
+
+  it('reports errors as JSON instead of throwing', () => {
+    expect(JSON.parse(core.call('nope', '[]'))).toEqual({ error: 'Unknown function: nope' });
+    expect(JSON.parse(core.call('tasksModel', '[null]')).error).toBeTruthy();
+    expect(JSON.parse(call('nope', '[]')).error).toBe('Unknown function: nope');
+  });
+});

@@ -52,8 +52,31 @@ async function chainPath(req: Request): Promise<string | null> {
 // Only conflicts are logged (to diagnose sync problems); normal reads and writes leave no trace.
 const trace = (path: string, what: Record<string, unknown>) => console.log(JSON.stringify({ relay: path.slice(16, 24), ...what }));
 
+/**
+ * Origins allowed to call the relay from a browser context other than the web app itself:
+ * the Android app's WebView (Capacitor serves the app from https://localhost).
+ * Native clients (the Android widgets' Kotlin sync) don't use CORS at all.
+ */
+export const CORS_ORIGINS = ['https://localhost'];
+
+function cors(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin');
+  if (!origin || !CORS_ORIGINS.includes(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, PUT, DELETE',
+    'access-control-allow-headers': 'authorization, content-type, if-none-match',
+    'access-control-expose-headers': 'etag',
+    'access-control-max-age': '86400',
+    vary: 'Origin',
+  };
+}
+
 export async function handle(req: Request, store: BlobStore): Promise<Response> {
+  const extra = cors(req);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...extra, 'cache-control': 'no-store' } });
   const res = await route(req, store);
+  for (const [k, v] of Object.entries(extra)) res.headers.set(k, v);
   return res;
 }
 
@@ -98,7 +121,7 @@ async function route(req: Request, store: BlobStore): Promise<Response> {
       return new Response(null, { status: 204 });
     }
 
-    return json(405, { error: 'Method not allowed' }, { allow: 'GET, PUT, DELETE' });
+    return json(405, { error: 'Method not allowed' }, { allow: 'GET, PUT, DELETE, OPTIONS' });
   } catch (e) {
     console.error('relay error', e);
     return json(502, { error: 'Storage unavailable, try again shortly' });

@@ -1,8 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
+import App, { router } from './App';
+import { db } from './db/db';
+import { repo } from './db/repo';
+import { platform } from './platform';
+import { startMirrorSync } from './platform/mirrorSync';
 import { startReminderScheduler } from './reminders/scheduler';
-import { startSyncEngine } from './sync/engine';
+import { startSyncEngine, syncNow, useSync } from './sync/engine';
 import { useUI } from './store/ui';
 import { startWriteWatch } from './db/pending';
 import './styles/global.css';
@@ -24,8 +28,16 @@ try {
 }
 
 startWriteWatch();
-startReminderScheduler();
+// On Android, reminders are scheduled natively from the mirror, so they fire with the app closed.
+if (!platform.native) startReminderScheduler();
 startSyncEngine();
+platform.init((path) => void router.navigate(path));
+if (platform.mirror)
+  startMirrorSync(db, platform.mirror, {
+    observe: (hlc) => repo.observe(hlc),
+    // Widget edits reach other devices through whichever sync runs first: this one or the native one.
+    onApplied: () => useSync.getState().enabled && void syncNow(),
+  });
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -5,8 +5,9 @@ import { deriveKeys, linkToSeed, newSeed, seedToLink, seedToWords, wordsToSeed }
 import { QrScanner } from './QrScanner';
 import { useCallback } from 'react';
 import { useUI } from '../store/ui';
-import { AUTO_RETRIES, deleteRemoteAndLeave, enableSync, getDeviceName, getSeed, leaveSync, renameDevice, repairSync, syncNow, useSync } from '../sync/engine';
+import { AUTO_RETRIES, deleteRemoteAndLeave, enableSync, getDeviceName, getSeed, leaveSync, renameDevice, repairSync, setRelayUrl, syncNow, useSync } from '../sync/engine';
 import { repo } from '../db/repo';
+import { isValidRelayUrl, platform, relayOverride } from '../platform';
 
 function AddDevice() {
   const [link, setLink] = useState('');
@@ -16,7 +17,7 @@ function AddDevice() {
   useEffect(() => {
     void getSeed().then(async (seed) => {
       if (!seed) return;
-      const l = seedToLink(seed, location.origin);
+      const l = seedToLink(seed, platform.publicOrigin());
       setLink(l);
       setQr(await QRCode.toString(l, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1c2b22', light: '#ffffff' } }));
     });
@@ -222,6 +223,7 @@ export function SyncPanel() {
           <p className="muted small" style={{ margin: 0 }}>Technical details only (request types, results and version tags), never your data. Included in bug reports.</p>
         </div>
       </details>
+      <RelaySettings />
       <details className="chart-table">
         <summary>Stop syncing</summary>
         <div className="stack" style={{ marginTop: 8 }}>
@@ -240,6 +242,53 @@ export function SyncPanel() {
         </div>
       </details>
     </div>
+  );
+}
+
+/** Settings → Sync → Advanced: point this device at a self-hosted relay. */
+function RelaySettings() {
+  const [url, setUrl] = useState(relayOverride() ?? '');
+  const [saved, setSaved] = useState(relayOverride() ?? '');
+  const valid = !url.trim() || isValidRelayUrl(url.trim());
+  return (
+    <details className="chart-table">
+      <summary>Advanced</summary>
+      <div className="stack" style={{ marginTop: 8 }}>
+        <label className="field">
+          <span className="label">Relay address</span>
+          <input type="url" inputMode="url" value={url} placeholder={platform.relayUrl()} onChange={(e) => setUrl(e.target.value)} aria-invalid={!valid} />
+        </label>
+        {!valid && <p className="small" style={{ margin: 0, color: 'var(--danger)' }}>Use an https:// address.</p>}
+        <p className="muted small" style={{ margin: 0 }}>
+          Only change this if you run your own copy of the Greenbit relay. Every device in the chain must use the same one. Leave empty for the default.
+        </p>
+        <div className="row">
+          <button
+            className="btn small"
+            disabled={!valid || url.trim() === saved}
+            onClick={async () => {
+              const next = url.trim() || null;
+              await setRelayUrl(next);
+              setSaved(next ?? '');
+            }}
+          >
+            Save relay address
+          </button>
+          {saved && (
+            <button
+              className="btn small ghost"
+              onClick={async () => {
+                await setRelayUrl(null);
+                setUrl('');
+                setSaved('');
+              }}
+            >
+              Use default
+            </button>
+          )}
+        </div>
+      </div>
+    </details>
   );
 }
 

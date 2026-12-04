@@ -69,9 +69,11 @@ async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionS
   return new Uint8Array(await out.arrayBuffer());
 }
 
-/** JSON → gzip → AES-GCM. Output: base64url(iv ‖ ciphertext). */
-export async function seal(key: CryptoKey, value: unknown): Promise<string> {
-  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+/**
+ * JSON → gzip → AES-GCM. Output: base64url(iv ‖ ciphertext).
+ * `iv` is only passed by the test-vector generator; real seals always use a fresh random IV.
+ */
+export async function seal(key: CryptoKey, value: unknown, iv: Uint8Array = globalThis.crypto.getRandomValues(new Uint8Array(12))): Promise<string> {
   const zipped = await pipe(te.encode(JSON.stringify(value)), new CompressionStream('gzip'));
   const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv }, key, zipped as BufferSource));
   const out = new Uint8Array(iv.length + ct.length);

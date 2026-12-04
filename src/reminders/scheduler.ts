@@ -6,6 +6,7 @@ import { repo, uid } from '../db/repo';
 import { taskRepo } from '../db/taskRepo';
 import { useUI } from '../store/ui';
 import { formatTime } from '../components/tasks/format';
+import { platform, type PermissionState } from '../platform';
 
 const FIRED = 'reminders:fired';
 const LAST = 'reminders:lastCheck';
@@ -13,14 +14,16 @@ const KEEP_MS = 14 * 86400000;
 /** Reminders missed by more than this while the app was closed are summarised instead of notified one by one. */
 const MAX_INDIVIDUAL = 3;
 
-export type PermissionState = 'unsupported' | 'default' | 'granted' | 'denied';
+export type { PermissionState };
 
 export function notificationPermission(): PermissionState {
+  if (platform.notifications) return platform.notifications.permission();
   if (typeof Notification === 'undefined') return 'unsupported';
   return Notification.permission as PermissionState;
 }
 
 export async function requestNotifications(): Promise<PermissionState> {
+  if (platform.notifications) return platform.notifications.request();
   if (typeof Notification === 'undefined') return 'unsupported';
   if (Notification.permission === 'default') await Notification.requestPermission();
   return Notification.permission as PermissionState;
@@ -51,6 +54,7 @@ async function show(title: string, body: string, tag: string, data: Record<strin
 }
 
 export function sendTestNotification() {
+  if (platform.notifications) return platform.notifications.test();
   return show('Greenbit reminders are on', 'This is how a task reminder will look.', 'greenbit-test', {});
 }
 

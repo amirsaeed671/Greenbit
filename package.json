@@ -15,9 +15,21 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b",
-    "validate:quotes": "tsx scripts/validate-quotes.ts"
+    "validate:quotes": "tsx scripts/validate-quotes.ts",
+    "build:android": "npm run validate:quotes && tsc -b && VITE_TARGET=android vite build",
+    "build:core": "node core-bundle/build.mjs",
+    "check:core": "node core-bundle/build.mjs --check && tsx scripts/sync-vectors.ts --check",
+    "vectors": "tsx scripts/sync-vectors.ts",
+    "cap:sync": "npm run build:android && npm run build:core && cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4",
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/nunito": "^5.3.0",
     "@scure/bip39": "^2.4.0",
@@ -45,6 +57,7 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -53,6 +66,7 @@
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "4.7",
+    "esbuild": "0.25.12",
     "fake-indexeddb": "^6.2.7",
     "jsdom": "^26.1.0",
     "sharp": "^0.35.5",
