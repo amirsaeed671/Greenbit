@@ -45,6 +45,41 @@
     <string name="log_amount">Log an amount</string>
     <string name="add_amount">Add %1$s %2$s</string>
 
+    <!-- Insights widget -->
+    <string name="widget_insights">Insights</string>
+    <string name="widget_insights_desc">Completion rate, best streak, tasks done and your last 4 weeks</string>
+    <string name="insights">Insights · last 30 days</string>
+    <string name="completion">Completion</string>
+    <string name="periods_met">%1$d of %2$d met</string>
+    <string name="points_up">▲ %1$d pts vs before</string>
+    <string name="points_down">▼ %1$d pts vs before</string>
+    <string name="points_same">Same as before</string>
+    <string name="best_streak">Best streak</string>
+    <string name="no_streak">Log today to start one</string>
+    <string name="tasks_done">Tasks done</string>
+    <string name="last_7_days">last 7 days</string>
+    <string name="four_weeks_ago">4 weeks ago</string>
+    <string name="heat_description">Habits tended on %1$d of the last %2$d days</string>
+    <string name="insights_footer">Active %1$d of %2$d days · ☀️ %3$s sunlight</string>
+    <string name="insights_no_habits">Plant a habit in the app to see your streaks and completion rate here.</string>
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <string name="preview_rate">78%</string>
+    <string name="preview_rate_change">▲ 6 pts vs before</string>
+    <string name="preview_streak">🔥 12 days</string>
+    <string name="preview_tasks_done">✓ 14</string>
+    <string name="preview_insights_footer">Active 26 of 30 days · ☀️ 340 sunlight</string>
+
     <!-- Popups -->
     <string name="add_task">Add task</string>
     <string name="add_note">New note</string>

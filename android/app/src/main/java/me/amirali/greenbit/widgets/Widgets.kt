@@ -72,13 +72,17 @@ object Widgets {
             val notes = JsonObject(mapOf("notes" to CoreEngine.call(context, "notesModel", state, 30)))
             store(NotesWidget::class.java, NotesWidget()) { notes }
         }
+        if (ids(context, InsightsWidget::class.java).isNotEmpty()) {
+            val insights = CoreEngine.callObject(context, "insightsModel", state, today, 30, 28)
+            store(InsightsWidget::class.java, InsightsWidget()) { insights }
+        }
         SystemReceiver.scheduleMidnight(context)
     }
 
     /** Just the sync line (spinner on/off), without rebuilding models. */
     suspend fun redraw(context: Context) {
         val sync = syncLine(context).toString()
-        for ((cls, w) in listOf(TasksWidget::class.java to TasksWidget(), HabitsWidget::class.java to HabitsWidget(), HabitWidget::class.java to HabitWidget(), NotesWidget::class.java to NotesWidget())) {
+        for ((cls, w) in listOf(TasksWidget::class.java to TasksWidget(), HabitsWidget::class.java to HabitsWidget(), HabitWidget::class.java to HabitWidget(), NotesWidget::class.java to NotesWidget(), InsightsWidget::class.java to InsightsWidget())) {
             for (id in ids(context, cls)) {
                 updateAppWidgetState(context, id) { it[WidgetKeys.SYNC] = sync }
                 w.update(context, id)

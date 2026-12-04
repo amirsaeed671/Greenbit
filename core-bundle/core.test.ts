@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import vm from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Entry, Habit, Note, Project, Task } from '../src/core/types';
-import { call, completeTask, habitsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
+import { summarize } from '../src/core/analytics';
+import { addDays } from '../src/core/dates';
+import { call, completeTask, habitsModel, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
 
 const TODAY = '2026-12-09'; // a Wednesday
 let seq = 0;
@@ -166,6 +168,51 @@ describe('habits model', () => {
     expect(mostUsedAmount(list, 'none')).toBe(1);
     const many = [...Array.from({ length: 20 }, (_, i) => e('z', `2026-12-${String(i + 1).padStart(2, '0')}`, 3)), ...Array.from({ length: 30 }, (_, i) => e('z', `2026-10-${String(i + 1).padStart(2, '0')}`, 8))];
     expect(mostUsedAmount(many, 'z')).toBe(3);
+  });
+});
+
+describe('insights model', () => {
+  const h = (over: Partial<Habit>): Habit => ({ id: 'h', name: 'Read', unit: 'pages', frequency: 'daily', minimum: 5, target: 10, stretch: 20, plant: 'tulip', createdAt: '2026-10-01', ...over });
+  const e = (habitId: string, date: string, volume: number): Entry => ({ id: `${habitId}-${date}`, habitId, date, volume });
+  // Read: every day for the last 10 days; Walk: every other day over the last 30; Old: archived.
+  const habits = [h({ id: 'r' }), h({ id: 'w', name: 'Walk', unit: 'km', minimum: 1, target: 3, stretch: 5 }), h({ id: 'o', name: 'Old', archivedAt: '2026-11-01' })];
+  const entries = [
+    ...Array.from({ length: 10 }, (_, i) => e('r', addDays(TODAY, -i), 12)),
+    ...Array.from({ length: 15 }, (_, i) => e('w', addDays(TODAY, -2 * i), 3)),
+  ];
+  const tasks = [
+    task({ title: 'done this week', completedAt: '2026-12-07T10:00:00Z' }),
+    task({ title: 'done long ago', completedAt: '2026-11-01T10:00:00Z' }),
+    task({ title: 'daily, 3 times this week', recurrence: 'daily', completions: ['2026-12-01', '2026-12-05', '2026-12-08', TODAY] }),
+    task({ title: 'deleted', completedAt: TODAY + 'T09:00:00Z', deletedAt: TODAY + 'T10:00:00Z' }),
+  ];
+  const m = insightsModel(state({ habits, entries, tasks }), TODAY, 30, 28, 1);
+
+  it('matches the Insights page’s own figures for the last 30 days', () => {
+    const live = habits.slice(0, 2);
+    const s = summarize(live, entries, TODAY, 1, addDays(TODAY, -29));
+    expect(m).toMatchObject({ days: 30, habits: 2, rate: s.rate, met: s.met, decided: s.decided, activeDays: s.activeDays, totalDays: s.totalDays, sunlight: s.sunlight });
+    expect(m.best).toEqual({ name: 'Read', streak: 10, frequency: 'daily' });
+    // Nothing logged in the 30 days before, so the rate went up by the whole rate.
+    expect(m.rateChange).toBe(Math.round(s.rate! * 100));
+  });
+
+  it('counts tasks checked off in the last 7 days, each completion of a recurring task', () => {
+    expect(m.tasksDone).toBe(4);
+  });
+
+  it('heatmap: 28 days oldest first, share of habits tended', () => {
+    expect(m.heat).toHaveLength(28);
+    expect(m.heat.at(-1)).toEqual({ date: TODAY, level: 4 }); // both tended today
+    expect(m.heat.at(-2)).toEqual({ date: addDays(TODAY, -1), level: 2 }); // only Read
+    expect(m.heat[0]).toEqual({ date: addDays(TODAY, -27), level: 0 }); // nothing (Walk is every other day)
+    expect(m.heat[1]).toEqual({ date: addDays(TODAY, -26), level: 2 }); // only Walk
+  });
+
+  it('no habits: empty figures, no heatmap levels', () => {
+    const none = insightsModel(state({ tasks }), TODAY);
+    expect(none).toMatchObject({ habits: 0, rate: null, best: null, sunlight: 0, tasksDone: 4 });
+    expect(none.heat.every((d) => d.level === null)).toBe(true);
   });
 });
 

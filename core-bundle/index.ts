@@ -10,6 +10,7 @@
  * `today` (YYYY-MM-DD), `nowTime` (HH:mm) and `nowIso` in the device's local time.
  */
 import { format } from 'date-fns';
+import { summarize, dailyActivity } from '../src/core/analytics';
 import { addDays, parseDate } from '../src/core/dates';
 import { decode, encode, receive, tick } from '../src/core/hlc';
 import { periodOf } from '../src/core/periods';
@@ -330,6 +331,63 @@ export function habitsModel(state: CoreState, today: string, weekStartsOn?: Week
   });
 }
 
+/* ------------------------------ insights widget ------------------------------ */
+
+export interface InsightsModel {
+  /** How many days the figures cover (today included). */
+  days: number;
+  habits: number;
+  /** Share of finished periods met, as on the Insights page; null before any period finished. */
+  rate: number | null;
+  met: number;
+  decided: number;
+  /** Change in rate against the window before, in percentage points; null when either is unknown. */
+  rateChange: number | null;
+  activeDays: number;
+  totalDays: number;
+  sunlight: number;
+  best: { name: string; streak: number; frequency: Habit['frequency'] } | null;
+  /** Tasks checked off in the last 7 days (recurring ones count each time). */
+  tasksDone: number;
+  /** The last `heatDays` days, oldest first: 0 nothing tended … 4 everything; null before any habit existed. */
+  heat: { date: string; level: number | null }[];
+}
+
+/** The Insights page's headline numbers for the last `days` days, all habits together. */
+export function insightsModel(state: CoreState, today: string, days = 30, heatDays = 28, weekStartsOn?: WeekStart): InsightsModel {
+  const w = weekStartsOn ?? settingsOf(state).weekStartsOn;
+  const habits = live<Habit>(state.tables.habits).filter((h) => !h.archivedAt);
+  const entries = live<Entry>(state.tables.entries);
+  const start = addDays(today, -(days - 1));
+  const s = habits.length ? summarize(habits, entries, today, w, start) : null;
+  const prevEnd = addDays(start, -1);
+  const prev = habits.length ? summarize(habits.filter((h) => h.createdAt <= prevEnd), entries, prevEnd, w, addDays(start, -days)) : null;
+  const dates: string[] = [];
+  for (let i = heatDays - 1; i >= 0; i--) dates.push(addDays(today, -i));
+  const from7 = addDays(today, -6);
+  let tasksDone = 0;
+  for (const t of live<Task>(state.tables.tasks)) {
+    const on = new Set((t.completions ?? []).filter((d) => d >= from7 && d <= today));
+    const c = t.completedAt?.slice(0, 10);
+    if (c && c >= from7 && c <= today) on.add(c);
+    tasksDone += on.size;
+  }
+  return {
+    days,
+    habits: habits.length,
+    rate: s?.rate ?? null,
+    met: s?.met ?? 0,
+    decided: s?.decided ?? 0,
+    rateChange: s?.rate != null && prev?.rate != null ? Math.round((s.rate - prev.rate) * 100) : null,
+    activeDays: s?.activeDays ?? 0,
+    totalDays: s?.totalDays ?? days,
+    sunlight: s?.sunlight ?? 0,
+    best: s?.bestCurrentStreak?.streak ? { name: s.bestCurrentStreak.habit.name, streak: s.bestCurrentStreak.streak, frequency: s.bestCurrentStreak.habit.frequency } : null,
+    tasksDone,
+    heat: (habits.length ? dailyActivity(habits, entries, today, dates) : dates.map((date) => ({ date, level: null }))).map((d) => ({ date: d.date, level: d.level })),
+  };
+}
+
 /** The most common amount among the habit's last 20 entries (ties: the most recent); 1 if none. */
 export function mostUsedAmount(entries: Entry[], habitId: string): number {
   const recent = entries
@@ -428,6 +486,7 @@ export const api = {
   reopenTask,
   quickAdd,
   habitsModel,
+  insightsModel,
   mostUsedAmount,
   notesModel,
   quickNote,

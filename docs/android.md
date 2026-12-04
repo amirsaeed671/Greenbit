@@ -70,6 +70,7 @@ Written, compiling and lint-clean, not yet run on a device (this build machine h
   - Habits: plant, tier progress, streak, quick ＋ with a ✓ tick, and ⋯ to log an amount.
   - Single habit: progress ring, chosen when placed.
   - Notes: pinned first; tap opens the note.
+  - Insights: the Insights page in brief for the last 30 days. It shows completion rate with its change against the 30 days before, best streak, tasks done in the last 7 days, a 4-week activity strip, active days and sunlight.
   - Every widget shows "Synced X ago" or "Sync is off".
 - [x] Popups (Compose, Material 3, translucent):
   - Quick add, with live parsing and highlighting plus Today / Tomorrow / date / project / priority chips.
