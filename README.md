@@ -121,7 +121,7 @@ npm run dev        # http://localhost:5173
 
 ## Testing
 
-Greenbit has a [Vitest](https://vitest.dev) suite of 118 tests in 15 files. The tests sit next to the code they cover (`*.test.ts` / `*.test.tsx`). They run in Node with jsdom, and use [fake-indexeddb](https://github.com/dumbmatter/fakeIndexedDB) in place of the browser database, so you don't need a browser, a network connection or a Vercel account.
+Greenbit has a [Vitest](https://vitest.dev) suite of 148 tests in 18 files. The tests sit next to the code they cover (`*.test.ts` / `*.test.tsx`). They run in Node with jsdom, and use [fake-indexeddb](https://github.com/dumbmatter/fakeIndexedDB) in place of the browser database, so you don't need a browser, a network connection or a Vercel account.
 
 ```bash
 npm install
@@ -140,9 +140,10 @@ What the suite covers:
 | Tasks | `src/core/tasks.test.ts`, `reminders.test.ts` | Quick-add parsing (dates, times, `p1`, `#project`, `@label`), recurring tasks, 12-hour times, and which reminders are due |
 | Storage | `src/db/repo.test.ts`, `pending.test.ts`, `noteRepo.test.ts`, `src/core/backup.test.ts` | Saving, tombstone deletes, database upgrades, backup export, import and validation, the stuck-save alert, and note previews |
 | Sync | `src/sync/sync.test.ts`, `src/core/hlc.test.ts`, `server/relay.test.ts` | 24-word codes and links, key derivation and encryption (tampered data fails to open), per-record merging with hybrid logical clocks, retry timing, and the relay's conditional writes and conflict handling |
+| Android core | `core-bundle/core.test.ts`, `src/sync/vectors.test.ts`, `src/platform/mirrorSync.test.ts` | The widgets' shared logic (task filters, quick add, habit progress, note previews), the built `core.js` in a bare JS engine, the shared sync vectors, CORS for the app, and app ↔ mirror reconcile |
 | UI | `src/App.test.tsx`, `src/components/**/*.test.ts(x)` | The app renders, sync codes are parsed, and the note editor survives a torn-down editor |
 
-GitHub Actions runs the type-check and the whole suite on Node 20 and 22 for every push and pull request ([`.github/workflows/test.yml`](.github/workflows/test.yml)); the badge at the top shows the latest result.
+GitHub Actions runs the type-check and the whole suite on Node 20 and 22 for every push and pull request ([`.github/workflows/test.yml`](.github/workflows/test.yml)); the badge at the top shows the latest result. The Kotlin sync client has its own tests against the same sync vectors ([`.github/workflows/android.yml`](.github/workflows/android.yml), see [docs/android.md](docs/android.md)).
 
 `npm run build` also type-checks and validates the quotes, so a build that passes on top of `npm test` is a good sign before you deploy.
 
@@ -228,6 +229,10 @@ Limits: tombstones are forgotten after 60 days, so a device that stays offline l
 ## Reminders: what to expect
 
 Greenbit has no push server, so a browser can only show a reminder while Greenbit is open or running in a background tab. Reminders that come due while it's fully closed appear as soon as you open it again. On iPhone and iPad, web notifications require adding Greenbit to the Home Screen first.
+
+## Android app (in progress)
+
+An Android build for F-Droid is in progress in this repo: the same app through Capacitor, the same encrypted sync, plus home-screen widgets. The shared core, the Kotlin sync client and the Capacitor project are in place and tested; the widgets and native parts are next. See [docs/android.md](docs/android.md) for the layout, build steps and status.
 
 ## Deployment
 
