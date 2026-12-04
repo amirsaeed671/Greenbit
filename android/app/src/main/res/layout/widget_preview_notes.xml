@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in the widget picker (Android 12+): sample content in Greenbit's light colours. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/widget_preview_bg" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/notes" android:textColor="#1E2B23" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/preview_button_soft"
+            android:gravity="center" android:text="⟳" android:textColor="#1E2B23" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:layout_width="36dp" android:layout_height="36dp" android:layout_marginStart="6dp" android:background="@drawable/preview_button"
+            android:gravity="center" android:text="＋" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:layout_marginBottom="6dp"
+        android:text="@string/preview_synced" android:textColor="#5B6A60" android:textSize="12sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" android:orientation="vertical"
+        android:background="@drawable/preview_note" android:paddingHorizontal="10dp" android:paddingVertical="8dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_note1" android:textColor="#1E2B23" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:maxLines="2" android:text="@string/preview_note1_body" android:textColor="#5B6A60" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" android:orientation="vertical"
+        android:background="@drawable/preview_note" android:paddingHorizontal="10dp" android:paddingVertical="8dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_note2" android:textColor="#1E2B23" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:maxLines="2" android:text="@string/preview_note2_body" android:textColor="#5B6A60" android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

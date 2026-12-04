@@ -14,8 +14,12 @@ import androidx.glance.LocalGlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.CheckBox
-import androidx.glance.appwidget.CheckboxDefaults
+import androidx.glance.ColorFilter
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
+import androidx.glance.unit.ColorProvider
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -127,13 +131,14 @@ class TasksWidget : GlanceAppWidget() {
         val id = row.s("id") ?: return
         val done = row.b("completed")
         val priority = row.d("priority").toInt()
-        Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            CheckBox(
-                checked = done,
-                onCheckedChange = if (done && !row.b("canReopen")) null else actionRunCallback<ToggleTaskAction>(actionParametersOf(ToggleTaskAction.ID to id, ToggleTaskAction.DONE to !done)),
-                colors = CheckboxDefaults.colors(checkedColor = GlanceTheme.colors.primary, uncheckedColor = Palette.priority(priority)),
-                modifier = GlanceModifier.size(40.dp),
-            )
+        // Top-aligned like the app's task list: the check sits beside the title's first line, so
+        // it stays put when the title wraps or a due date / project line follows.
+        Row(GlanceModifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
+            val toggle = if (done && !row.b("canReopen")) null else actionRunCallback<ToggleTaskAction>(actionParametersOf(ToggleTaskAction.ID to id, ToggleTaskAction.DONE to !done))
+            Box(
+                GlanceModifier.padding(end = 10.dp).let { if (toggle != null) it.clickable(toggle) else it }
+                    .semantics { contentDescription = context.getString(if (done) R.string.reopen else R.string.complete) },
+            ) { TaskCheck(done, priority) }
             Column(
                 GlanceModifier.defaultWeight().clickable(actionStartActivity(Intent(context, TaskActivity::class.java).putExtra(TaskActivity.EXTRA_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))),
             ) {
@@ -141,6 +146,8 @@ class TasksWidget : GlanceAppWidget() {
                     row.s("title") ?: "",
                     style = TextStyle(color = if (done) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface, fontSize = 14.sp, textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None),
                     maxLines = 2,
+                    // 14sp text is ~19dp tall: 1.5dp down centres its first line on the 22dp check.
+                    modifier = GlanceModifier.padding(top = 1.5.dp),
                 )
                 val meta = listOfNotNull(
                     row.s("due")?.takeIf { it.isNotEmpty() }?.let { if (row.b("recurring")) "$it ↻" else it },
@@ -152,7 +159,21 @@ class TasksWidget : GlanceAppWidget() {
                     maxLines = 1,
                 )
             }
-            if (priority in 1..3) Box(GlanceModifier.size(8.dp).cornerRadius(4.dp).background(Palette.priority(priority))) {}
+        }
+    }
+
+    /** The app's round checkbox: priority-coloured ring (with a light wash for p1–p3), filled with a tick when done. */
+    @Composable
+    private fun TaskCheck(done: Boolean, priority: Int) {
+        val color = Palette.priority(priority)
+        Box(GlanceModifier.size(22.dp), contentAlignment = Alignment.Center) {
+            if (done) {
+                Image(ImageProvider(R.drawable.task_check_fill), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(color))
+                Image(ImageProvider(R.drawable.task_check_mark), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(ColorProvider(androidx.compose.ui.graphics.Color.White)))
+            } else {
+                if (priority in 1..3) Image(ImageProvider(R.drawable.task_check_fill), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(Palette.priorityWash(priority)))
+                Image(ImageProvider(R.drawable.task_check_ring), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(color))
+            }
         }
     }
 

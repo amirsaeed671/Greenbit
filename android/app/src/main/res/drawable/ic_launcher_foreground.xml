@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Greenbit's logo (public/favicon.svg): a sprout and its golden "bit". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.15" android:scaleY="0.15" android:translateX="14.5" android:translateY="12.6">
+        <path android:pathData="M256,384 C256,330 254,290 262,236" android:strokeColor="#FFFFFFFF" android:strokeWidth="22" android:strokeLineCap="round" />
+        <path android:pathData="M252,300 C200,304 142,276 124,206 C190,196 240,226 252,300 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="124" android:startY="304" android:endX="252" android:endY="196">
+                    <item android:offset="0" android:color="#FFD9F2E1" />
+                    <item android:offset="1" android:color="#FFFFFFFF" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M262,240 C268,170 318,112 402,108 C404,190 348,240 262,240 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="262" android:startY="240" android:endX="404" android:endY="108">
+                    <item android:offset="0" android:color="#FFD9F2E1" />
+                    <item android:offset="1" android:color="#FFFFFFFF" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M246,292 C214,270 182,246 150,214" android:strokeColor="#3BA368" android:strokeAlpha="0.55" android:strokeWidth="7" android:strokeLineCap="round" />
+        <path android:pathData="M270,232 C310,204 344,170 380,130" android:strokeColor="#3BA368" android:strokeAlpha="0.55" android:strokeWidth="7" android:strokeLineCap="round" />
+        <path android:pathData="M236,372 h40 a16,16 0 0 1 16,16 v40 a16,16 0 0 1 -16,16 h-40 a16,16 0 0 1 -16,-16 v-40 a16,16 0 0 1 16,-16 z" android:fillColor="#F4BE4F" />
+        <path android:pathData="M232,372 h48 a12,12 0 0 1 12,12 a12,12 0 0 1 -12,12 h-48 a12,12 0 0 1 -12,-12 a12,12 0 0 1 12,-12 z" android:fillColor="#FFD77F" android:fillAlpha="0.7" />
+    </group>
+</vector>

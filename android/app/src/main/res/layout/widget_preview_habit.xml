@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in the widget picker (Android 12+): sample content in Greenbit's light colours. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_horizontal"
+    android:background="@drawable/widget_preview_bg" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_habit2"
+        android:textColor="#1E2B23" android:textSize="15sp" android:textStyle="bold" />
+    <FrameLayout android:layout_width="84dp" android:layout_height="84dp">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/preview_ring" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="🌿" android:textSize="30sp" />
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_habit2_amount" android:textColor="#5B6A60" android:textSize="12sp" />
+</LinearLayout>

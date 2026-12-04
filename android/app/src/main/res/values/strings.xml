@@ -74,4 +74,24 @@
     <string name="log">Log</string>
     <string name="title">Title</string>
     <string name="note_hint">Write something…</string>
+
+    <!-- Sample content in the widget picker's previews. -->
+    <string name="preview_synced">Synced 2 min ago</string>
+    <string name="preview_today">Today  ▾  3</string>
+    <string name="preview_task1">Call the dentist</string>
+    <string name="preview_task1_meta">Today 9:00 AM  ·  # Health</string>
+    <string name="preview_task2">Plan weekend hike</string>
+    <string name="preview_task2_meta">Today  ·  # Family</string>
+    <string name="preview_task3">Water the plants</string>
+    <string name="preview_task3_meta">Today ↻</string>
+    <string name="preview_habit1">Read</string>
+    <string name="preview_habit1_amount">30 / 20 pages today</string>
+    <string name="preview_habit2">Drink water</string>
+    <string name="preview_habit2_amount">6 / 8 glasses today</string>
+    <string name="preview_habit3">Walk</string>
+    <string name="preview_habit3_amount">3,000 / 8,000 steps today</string>
+    <string name="preview_note1">📌 Packing list</string>
+    <string name="preview_note1_body">Tent, headlamp, water filter, snacks…</string>
+    <string name="preview_note2">Book ideas</string>
+    <string name="preview_note2_body">The one about the lighthouse keeper</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The single-habit preview's ring: track plus a target-tier arc (about 70%). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp" android:height="84dp" android:viewportWidth="84" android:viewportHeight="84">
+    <path android:pathData="M42,7a35,35 0 1,0 0.001,0z" android:strokeColor="#EFEAE0" android:strokeWidth="7" />
+    <path android:pathData="M42,7 A35,35 0 1,1 8.7,52.8" android:strokeColor="#D9668E" android:strokeWidth="7" android:strokeLineCap="round" />
+</vector>

@@ -29,6 +29,14 @@ object Palette {
         else -> ColorProvider(Color(0xFF8A8F8C), Color(0xFF9AA49E))
     }
 
+    /** The 12% wash inside a p1–p3 checkbox, as in the app. */
+    fun priorityWash(p: Int) = when (p) {
+        1 -> ColorProvider(Color(0x1FD1453B), Color(0x1FFF7066))
+        2 -> ColorProvider(Color(0x1FC66F0A), Color(0x1FFF9A14))
+        3 -> ColorProvider(Color(0x1F2F6FD0), Color(0x1F5297FF))
+        else -> ColorProvider(Color(0x00000000), Color(0x00000000))
+    }
+
     fun tier(t: String) = when (t) {
         "minimum" -> ColorProvider(Color(0xFF56AD6A), Color(0xFF3F9A5A))
         "target" -> ColorProvider(Color(0xFFD9668E), Color(0xFFC75683))

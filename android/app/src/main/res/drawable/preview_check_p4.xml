@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The task checkbox ring (src/styles/global.css .task-check): 22dp, 2dp border; coloured for the widget-picker preview. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp" android:viewportWidth="22" android:viewportHeight="22">
+    <path android:pathData="M11,1a10,10 0 1,0 0.001,0z" android:strokeColor="#8A8F8C" android:strokeWidth="2" />
+</vector>
