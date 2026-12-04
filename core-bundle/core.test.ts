@@ -183,7 +183,7 @@ describe('insights model', () => {
   const tasks = [
     task({ title: 'done this week', completedAt: '2026-12-07T10:00:00Z' }),
     task({ title: 'done long ago', completedAt: '2026-11-01T10:00:00Z' }),
-    task({ title: 'daily, 3 times this week', recurrence: 'daily', completions: ['2026-12-01', '2026-12-05', '2026-12-08', TODAY] }),
+    task({ title: 'daily, 3 times this week', recurrence: { freq: 'daily', interval: 1 }, completions: ['2026-12-01', '2026-12-05', '2026-12-08', TODAY] }),
     task({ title: 'deleted', completedAt: TODAY + 'T09:00:00Z', deletedAt: TODAY + 'T10:00:00Z' }),
   ];
   const m = insightsModel(state({ habits, entries, tasks }), TODAY, 30, 28, 1);
