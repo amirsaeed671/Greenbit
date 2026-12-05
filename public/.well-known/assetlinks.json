@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "me.amirali.greenbit",
+      "sha256_cert_fingerprints": ["E4:7C:F1:07:93:20:C4:47:54:97:F0:37:6F:78:B8:BD:57:FF:08:45:8D:77:1A:32:33:9A:10:E2:46:81:5F:69"]
+    }
+  }
+]

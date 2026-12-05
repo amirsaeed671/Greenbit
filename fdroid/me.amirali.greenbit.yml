@@ -1,6 +1,5 @@
 # F-Droid build recipe for Greenbit. Copy to metadata/me.amirali.greenbit.yml in a fork of
 # https://gitlab.com/fdroid/fdroiddata and open a merge request (docs/android.md, Releasing).
-# Before submitting, replace the AllowedAPKSigningKeys value with your release key's SHA-256.
 
 Categories:
   - Productivity
@@ -47,7 +46,7 @@ Builds:
     gradle:
       - yes
 
-AllowedAPKSigningKeys: 0000000000000000000000000000000000000000000000000000000000000000
+AllowedAPKSigningKeys: e47cf1079320c4475497f0376f78b8bd57ff08458d771a32339a10e246815f69
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$

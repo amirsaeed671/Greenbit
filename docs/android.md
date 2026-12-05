@@ -40,7 +40,7 @@ CI (`.github/workflows/android.yml`) runs the Kotlin tests, builds an unsigned r
 ## How the pieces fit
 
 - **Relay:** the WebView's origin is `https://localhost`, so the relay answers CORS preflights for exactly that origin (`server/relay.ts`). The native Kotlin client doesn't need CORS. The relay URL can be changed under Settings → Sync → Advanced; the native side gets it with the seed.
-- **Sync links** are always built with `https://greenbit-six.vercel.app`. The app opens them through an App Link (needs `/.well-known/assetlinks.json` with the release signing key's fingerprint, added once that key exists) or `greenbit://sync#k=…`.
+- **Sync links** are always built with `https://greenbit-six.vercel.app`. The app opens them through an App Link (verified by `public/.well-known/assetlinks.json`, which holds the release key's fingerprint; only builds signed with that key, from GitHub or F-Droid, open links directly) or `greenbit://sync#k=…`.
 - **Seed handoff:** joining, leaving or renaming the device calls `handOffToNative()` in `src/sync/engine.ts`, which passes the seed, device id, device name and relay URL to the native side (to be stored with an Android Keystore key).
 - **Reminders:** on Android the web scheduler is off; the native scheduler (still to be written) sets alarms from the mirror so reminders fire with the app closed.
 - **Backups:** Android cloud backup and device transfer are disabled. Data leaves the device only through Greenbit's own encrypted sync or an export you make.
@@ -83,11 +83,11 @@ Still to do:
 - [x] App icon and splash in Greenbit colours
 - [ ] Export/import through the system file picker and share sheet
 - [x] Fastlane metadata and screenshots, fdroiddata recipe (`fdroid/me.amirali.greenbit.yml`), Release workflow
-- [ ] `assetlinks.json` and `AllowedAPKSigningKeys` (both need the release key's fingerprint)
+- [x] `assetlinks.json` and `AllowedAPKSigningKeys` set to the release key
 
 ## Releasing
 
-Greenbit is published on F-Droid as a **reproducible build**. F-Droid builds the tagged source itself, compares its APK with the one we signed and attached to the GitHub release, and if they match (apart from the signature) ships ours. Users can then update between F-Droid and GitHub builds, and links to `greenbit.amirali.me` open in the app.
+Greenbit is published on F-Droid as a **reproducible build**. F-Droid builds the tagged source itself, compares its APK with the one we signed and attached to the GitHub release, and if they match (apart from the signature) ships ours. Users can then update between F-Droid and GitHub builds, and sync links to `greenbit-six.vercel.app` open in the app.
 
 ### One-time setup
 
