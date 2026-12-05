@@ -5,3 +5,8 @@ dev-dist
 .vercel
 coverage
 *.tsbuildinfo
+
+# Release signing keys never go in the repo (android/app/debug.keystore is a public testing key).
+*.jks
+release*.keystore
+keystore.properties

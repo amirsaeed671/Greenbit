@@ -1,0 +1,77 @@
+name: Release
+
+# Push a tag like v1.0.0 to publish a signed APK as a GitHub Release.
+# F-Droid builds the same tag from source and, if its build matches this APK byte for byte
+# (reproducible builds), ships this APK with your signature. See docs/android.md (Releasing).
+#
+# Needs these repository secrets (Settings → Secrets and variables → Actions):
+#   GREENBIT_KEYSTORE_BASE64   base64 of your release keystore (.jks)
+#   GREENBIT_KEYSTORE_PASSWORD keystore password
+#   GREENBIT_KEY_ALIAS         key alias (e.g. greenbit)
+#   GREENBIT_KEY_PASSWORD      key password (often the same as the keystore password)
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Tag matches package.json
+        id: version
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "${GITHUB_REF_NAME}" = "v$v" ] || { echo "::error::Tag ${GITHUB_REF_NAME} but package.json says $v"; exit 1; }
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+          echo "code=$(node -p "require('./package.json').androidVersionCode")" >> "$GITHUB_OUTPUT"
+
+      - name: Signing secrets are set
+        env:
+          KS: ${{ secrets.GREENBIT_KEYSTORE_BASE64 }}
+        run: '[ -n "$KS" ] || { echo "::error::Add the GREENBIT_KEYSTORE_* secrets first (docs/android.md, Releasing)"; exit 1; }'
+
+      - name: Build the unsigned release APK (what F-Droid builds)
+        run: |
+          npm ci
+          npm run cap:sync
+          cd android && ./gradlew --no-daemon assembleRelease
+
+      - name: Sign it
+        env:
+          KS: ${{ secrets.GREENBIT_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.GREENBIT_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GREENBIT_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.GREENBIT_KEY_PASSWORD }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          in=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          out="greenbit-${{ steps.version.outputs.name }}.apk"
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          "$tools/zipalign" -c 4 "$in" || { echo "::error::Unsigned APK is not aligned"; exit 1; }
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS --out "$out" "$in"
+          rm -f "$RUNNER_TEMP/release.jks"
+          "$tools/apksigner" verify --print-certs "$out" | tee certs.txt
+          sha256sum "$out" > "$out.sha256"
+          echo "APK=$out" >> "$GITHUB_ENV"
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="fastlane/metadata/android/en-US/changelogs/${{ steps.version.outputs.code }}.txt"
+          [ -f "$notes" ] || notes=/dev/null
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --title "Greenbit ${{ steps.version.outputs.name }}" --notes-file "$notes" --verify-tag

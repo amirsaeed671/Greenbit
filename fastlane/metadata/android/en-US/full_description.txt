@@ -1,0 +1,39 @@
+<p>Greenbit is a calm, private place for your tasks, notes and habits. Everything is stored on your device. There are no accounts, ads or tracking, and it works fully offline.</p>
+
+<p><b>Tasks</b></p>
+<ul>
+<li>Projects, priorities P1 to P4, labels, due dates and times</li>
+<li>Recurring tasks ("every weekday", "every 2 weeks")</li>
+<li>Natural-language quick add: type <i>Call mum tomorrow 6pm #Family p1</i> and Greenbit fills in the rest</li>
+<li>Reminders as notifications, with Complete and Snooze buttons</li>
+<li>Today, Upcoming, Inbox and project views</li>
+</ul>
+
+<p><b>Notes</b></p>
+<ul>
+<li>Markdown notes that format as you type: headings, checklists, tables and syntax-highlighted code</li>
+<li>A raw Markdown source view when you want it</li>
+<li>Pin notes and file them under projects</li>
+</ul>
+
+<p><b>Habits that grow like plants</b></p>
+<ul>
+<li>Daily, weekly or monthly habits with a minimum, a target and a stretch goal</li>
+<li>Each habit is a plant that sprouts, buds and blooms as you keep it up, and wilts if you don't</li>
+<li>Streaks, goals with milestones, a calendar and insights</li>
+</ul>
+
+<p><b>Home-screen widgets</b></p>
+<ul>
+<li>Tasks: today or any list, with checkboxes and quick add</li>
+<li>Habits: every habit's progress with a one-tap ＋</li>
+<li>A single habit with its progress ring</li>
+<li>Notes: pinned and recent notes, and a quick note</li>
+<li>Insights: completion rate, best streak, tasks done and your last four weeks</li>
+</ul>
+
+<p><b>Optional end-to-end encrypted sync</b></p>
+<p>Keep your phone, laptop and browser in step with a sync code. Data is encrypted on your device (AES-256-GCM) before it leaves, so the relay only ever stores ciphertext. Greenbit also runs in any browser at greenbit-six.vercel.app, and you can host the relay yourself.</p>
+
+<p><b>Your data stays yours</b></p>
+<p>Export and import a full backup at any time. Greenbit is free software under the AGPL-3.0 and contains no Google Play Services or trackers.</p>

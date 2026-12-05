@@ -1,0 +1,6 @@
+First Android release.
+• Tasks, Markdown notes and habits, the same as the web app
+• Home-screen widgets: Tasks, Habits, single Habit, Notes and Insights
+• Quick add, task, habit-entry and quick-note popups from widgets
+• Native reminders with Complete and Snooze
+• Optional end-to-end encrypted sync in the background

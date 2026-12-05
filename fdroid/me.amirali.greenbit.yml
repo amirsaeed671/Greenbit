@@ -1,0 +1,56 @@
+# F-Droid build recipe for Greenbit. Copy to metadata/me.amirali.greenbit.yml in a fork of
+# https://gitlab.com/fdroid/fdroiddata and open a merge request (docs/android.md, Releasing).
+# Before submitting, replace the AllowedAPKSigningKeys value with your release key's SHA-256.
+
+Categories:
+  - Productivity
+License: AGPL-3.0-only
+AuthorName: Amir Ali
+WebSite: https://greenbit-six.vercel.app
+SourceCode: https://github.com/amirsaeed671/Greenbit
+IssueTracker: https://github.com/amirsaeed671/Greenbit/issues
+Changelog: https://github.com/amirsaeed671/Greenbit/releases
+
+AutoName: Greenbit
+
+RepoType: git
+Repo: https://github.com/amirsaeed671/Greenbit.git
+# Reproducible builds: F-Droid rebuilds each tag and, if it matches this APK, ships it with
+# the developer's signature (so sync links and updates work the same everywhere).
+Binaries: https://github.com/amirsaeed671/Greenbit/releases/download/v%v/greenbit-%v.apk
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 10000
+    commit: v1.0.0
+    subdir: android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y curl xz-utils
+      # Capacitor 8's CLI needs Node 22 or newer; pinned by checksum.
+      - curl -Lo /tmp/node.tar.xz https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz
+      - echo "cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8  /tmp/node.tar.xz" | sha256sum -c -
+      - tar -xJf /tmp/node.tar.xz --strip-components=1 -C /usr/local
+      - rm /tmp/node.tar.xz
+    rm:
+      # A public, testing-only debug key; release builds never use it.
+      - android/app/debug.keystore
+    prebuild:
+      # Builds the web app and core.js from source and copies them into the Android project.
+      - cd ../..
+      - npm ci --no-audit --no-fund
+      - npm run cap:sync
+    scanignore:
+      # npm build tools (esbuild, Rollup) ship prebuilt binaries that run only at build time;
+      # nothing from node_modules is packaged except Capacitor's Java/Kotlin sources.
+      - node_modules
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: 0000000000000000000000000000000000000000000000000000000000000000
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+UpdateCheckData: package.json|"androidVersionCode":\s*(\d+)|package.json|"version":\s*"([^"]+)"
+CurrentVersion: 1.0.0
+CurrentVersionCode: 10000

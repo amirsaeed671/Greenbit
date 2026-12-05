@@ -2,6 +2,7 @@
   "name": "greenbit",
   "private": true,
   "version": "1.0.0",
+  "androidVersionCode": 10000,
   "description": "Greenbit: a local-first habit garden PWA",
   "type": "module",
   "author": "Amir Ali <https://amir-ali.me>",

@@ -2,9 +2,10 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-// versionName follows package.json; versionCode = major * 10000 + minor * 100 + patch.
+// versionName and versionCode come from package.json ("version", "androidVersionCode"), where
+// F-Droid's update checker reads them too. Raise androidVersionCode with every release
+// (convention: major * 10000 + minor * 100 + patch).
 def pkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
-def (vMajor, vMinor, vPatch) = pkg.version.tokenize('.-')[0..2].collect { it as int }
 
 android {
     namespace = "me.amirali.greenbit"
@@ -13,7 +14,7 @@ android {
         applicationId "me.amirali.greenbit"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode vMajor * 10000 + vMinor * 100 + vPatch
+        versionCode pkg.androidVersionCode as int
         versionName pkg.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

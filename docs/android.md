@@ -80,5 +80,46 @@ Written, compiling and lint-clean, not yet run on a device (this build machine h
 Still to do:
 
 - [ ] Run on a device or emulator and fix what turns up; instrumented tests for the mirror, plugin and widgets
-- [ ] App icons and splash in Greenbit colours, export/import through the system file picker and share sheet
-- [ ] `assetlinks.json` (needs the release signing key), fastlane metadata and screenshots, fdroiddata recipe
+- [x] App icon and splash in Greenbit colours
+- [ ] Export/import through the system file picker and share sheet
+- [x] Fastlane metadata and screenshots, fdroiddata recipe (`fdroid/me.amirali.greenbit.yml`), Release workflow
+- [ ] `assetlinks.json` and `AllowedAPKSigningKeys` (both need the release key's fingerprint)
+
+## Releasing
+
+Greenbit is published on F-Droid as a **reproducible build**. F-Droid builds the tagged source itself, compares its APK with the one we signed and attached to the GitHub release, and if they match (apart from the signature) ships ours. Users can then update between F-Droid and GitHub builds, and links to `greenbit.amirali.me` open in the app.
+
+### One-time setup
+
+1. Create the release key on your own computer, and back it up somewhere safe. If it is lost, existing installs can never be updated.
+
+   ```sh
+   keytool -genkeypair -v -keystore greenbit-release.jks -alias greenbit \
+     -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Add four repository secrets (Settings → Secrets and variables → Actions):
+
+   | Secret | Value |
+   | --- | --- |
+   | `GREENBIT_KEYSTORE_BASE64` | `base64 -w0 greenbit-release.jks` |
+   | `GREENBIT_KEYSTORE_PASSWORD` | keystore password |
+   | `GREENBIT_KEY_ALIAS` | `greenbit` |
+   | `GREENBIT_KEY_PASSWORD` | key password |
+
+3. Put the certificate's SHA-256 fingerprint (`keytool -list -v -keystore greenbit-release.jks -alias greenbit`, lowercase, no colons) in `AllowedAPKSigningKeys` in `fdroid/me.amirali.greenbit.yml`, and in `public/.well-known/assetlinks.json` (colon-separated, uppercase) for app links.
+
+### Each release
+
+1. Bump `version` and `androidVersionCode` in `package.json` (code = major×10000 + minor×100 + patch), and add `fastlane/metadata/android/en-US/changelogs/<code>.txt`.
+2. Commit, then tag and push: `git tag v1.2.3 && git push origin v1.2.3`.
+3. The **Release** workflow builds the unsigned APK, signs it with `apksigner` and publishes `greenbit-1.2.3.apk` on a GitHub release.
+4. F-Droid's checkupdates bot sees the tag and adds the build to fdroiddata on its own (`AutoUpdateMode: Version`). Nothing else to do.
+
+### First submission to F-Droid
+
+Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) on GitLab, copy `fdroid/me.amirali.greenbit.yml` to `metadata/me.amirali.greenbit.yml`, check it with `fdroid lint me.amirali.greenbit` and `fdroid build me.amirali.greenbit` if you have fdroidserver, and open a merge request using the "App inclusion" template.
+
+### Reproducibility
+
+The Android workflow builds the release APK twice, the second time from a fresh copy at a different path, and fails if the two differ. Keep it green: the build must not embed timestamps, absolute paths or machine-specific values.

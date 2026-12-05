@@ -54,19 +54,27 @@ jobs:
       - name: Build release APK (unsigned)
         working-directory: android
         run: ./gradlew --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/first.apk"
-      - name: Build again from clean and compare
+      - name: Build again from a clean copy in another directory and compare
+        # F-Droid rebuilds each release on its own server and ships our signed APK only if its
+        # build matches ours byte for byte, so a different path must give the same APK.
         run: |
-          git clean -fdx -e node_modules -e android/.gradle
+          other="$RUNNER_TEMP/elsewhere/build/me.amirali.greenbit"
+          mkdir -p "$other"
+          git ls-files -z | xargs -0 cp --parents -t "$other"
+          cd "$other"
+          npm ci --no-audit --no-fund
           npm run cap:sync
           (cd android && ./gradlew --no-daemon assembleRelease)
-          if cmp -s "$RUNNER_TEMP/first.apk" android/app/build/outputs/apk/release/app-release-unsigned.apk; then
+          second="$other/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          if cmp -s "$RUNNER_TEMP/first.apk" "$second"; then
             echo "Reproducible: both builds are byte-identical."
           else
-            echo "::warning::The two release builds differ; see docs/android.md (Reproducible builds)."
-            unzip -l "$RUNNER_TEMP/first.apk" > a.txt; unzip -l android/app/build/outputs/apk/release/app-release-unsigned.apk > b.txt; diff a.txt b.txt | head -40 || true
+            echo "::error::The two release builds differ, so F-Droid could not verify a release; see docs/android.md (Reproducible builds)."
+            (cd "$RUNNER_TEMP" && mkdir a b && cd a && unzip -q ../first.apk && cd ../b && unzip -q "$second" && cd .. && diff -rq a b | head -40) || true
+            exit 1
           fi
-      # The release APK above is unsigned (F-Droid signs its own builds), so phones refuse to
-      # install it. This one is signed with a debug key, for installing and testing.
+      # The release APK above is unsigned (releases are signed by the Release workflow), so phones
+      # refuse to install it. This one is signed with a testing key, for installing and testing.
       - name: Build debug APK (installable)
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
