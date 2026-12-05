@@ -13,6 +13,13 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # To redo a release for an existing tag (e.g. after fixing this workflow), run it from the
+  # Actions tab with that tag. The workflow comes from the branch; the code from the tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish, e.g. v1.0.0
+        required: true
 
 permissions:
   contents: write
@@ -20,8 +27,12 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -35,7 +46,7 @@ jobs:
         id: version
         run: |
           v=$(node -p "require('./package.json').version")
-          [ "${GITHUB_REF_NAME}" = "v$v" ] || { echo "::error::Tag ${GITHUB_REF_NAME} but package.json says $v"; exit 1; }
+          [ "$TAG" = "v$v" ] || { echo "::error::Tag $TAG but package.json says $v"; exit 1; }
           echo "name=$v" >> "$GITHUB_OUTPUT"
           echo "code=$(node -p "require('./package.json').androidVersionCode")" >> "$GITHUB_OUTPUT"
 
@@ -67,7 +78,7 @@ jobs:
           "$tools/apksigner" verify --print-certs "$out" | tee certs.txt
           # The key F-Droid and assetlinks.json expect; a release signed with any other is refused.
           want=$(sed -n 's/^AllowedAPKSigningKeys: *//p' fdroid/me.amirali.greenbit.yml)
-          grep -q "Signer #1 certificate SHA-256 digest: $want" certs.txt || { echo "::error::APK is not signed with the key in AllowedAPKSigningKeys ($want)"; exit 1; }
+          [ "$(grep -c "certificate SHA-256 digest:" certs.txt)" = 1 ] && grep -q "certificate SHA-256 digest: $want$" certs.txt || { echo "::error::APK is not signed with the key in AllowedAPKSigningKeys ($want)"; exit 1; }
           sha256sum "$out" > "$out.sha256"
           echo "APK=$out" >> "$GITHUB_ENV"
 
@@ -77,4 +88,4 @@ jobs:
         run: |
           notes="fastlane/metadata/android/en-US/changelogs/${{ steps.version.outputs.code }}.txt"
           [ -f "$notes" ] || notes=/dev/null
-          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --title "Greenbit ${{ steps.version.outputs.name }}" --notes-file "$notes" --verify-tag
+          gh release create "$TAG" "$APK" "$APK.sha256" --title "Greenbit ${{ steps.version.outputs.name }}" --notes-file "$notes" --verify-tag

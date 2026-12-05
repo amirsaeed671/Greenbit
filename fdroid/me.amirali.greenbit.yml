@@ -21,7 +21,7 @@ Binaries: https://github.com/amirsaeed671/Greenbit/releases/download/v%v/greenbi
 Builds:
   - versionName: 1.0.0
     versionCode: 10000
-    commit: v1.0.0
+    commit: a1b62bd414cb1dcb197824a74d9408da7093fd5b
     subdir: android/app
     sudo:
       - apt-get update
