@@ -92,6 +92,17 @@ const settingsSchema = z
     calendarMode: z.enum(['per-habit', 'combined']).optional(),
     lastExportAt: z.string().optional(),
     reminderDismissedAt: z.string().optional(),
+    taskGoals: z
+      .object({
+        enabled: z.boolean(),
+        daily: z.number().int().min(1).max(50),
+        weekly: z.number().int().min(1).max(300),
+        celebrate: z.boolean(),
+        daysOff: z.array(z.number().int().min(0).max(6)),
+        vacations: z.array(z.object({ from: z.string(), to: z.string().optional() })),
+      })
+      .partial()
+      .optional(),
   })
   .partial();
 

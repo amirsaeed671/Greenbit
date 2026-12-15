@@ -971,3 +971,33 @@ kbd { font: inherit; font-size: 0.8em; padding: 1px 6px; border: 1px solid var(-
   width: min(560px, calc(100vw - 24px)); padding: 12px 16px; border-radius: var(--radius);
   background: var(--surface); color: var(--text); border: 2px solid #d1453b; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 0.95rem; line-height: 1.4;
 }
+
+/* ---------- switch, stepper ---------- */
+.switch { flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px; border: 0; padding: 0; cursor: pointer; background: var(--tier-none); transition: background 0.15s ease; }
+.switch.on { background: var(--brand); }
+.switch:disabled { opacity: 0.5; cursor: default; }
+.switch-knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform 0.15s ease; }
+.switch.on .switch-knob { transform: translateX(22px); }
+.stepper { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.stepper input { width: 3.2em; text-align: center; font: inherit; font-weight: 700; padding: 6px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
+.stepper .btn { min-width: 36px; justify-content: center; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.setting-row p { margin: 2px 0 0; }
+
+/* ---------- task goals ---------- */
+.goal-overview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.goal-today { display: flex; align-items: center; gap: 16px; }
+.goal-today h2 { margin: 0; }
+.goal-today p { margin: 2px 0 0; }
+.goal-ring-num { font-size: 30px; font-weight: 800; fill: var(--text); }
+.goal-ring-of { font-size: 12px; fill: var(--text-2); }
+.goal-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.goal-stats > div { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.goal-stats > div { display: flex; flex-direction: column; }
+.goal-days .bar { background: color-mix(in srgb, var(--brand) 45%, var(--tier-none)); }
+.goal-days .bar.met { background: var(--brand); }
+.goal-days .bar.rest:not(.met) { background: var(--tier-none); }
+.weekday-picker { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.weekday-picker button { border: 0; border-left: 1px solid var(--border); border-radius: 0; box-shadow: none; min-height: 44px; background: var(--surface); color: var(--text-2); font: inherit; font-weight: 700; padding: 10px 0; cursor: pointer; }
+.weekday-picker button:first-child { border-left: 0; }
+.weekday-picker button[aria-pressed='true'] { background: var(--brand-soft); color: var(--brand-strong); }

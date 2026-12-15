@@ -7,7 +7,7 @@ import { useTaskData } from '../db/hooks';
 import { taskRepo } from '../db/taskRepo';
 import { useUI } from '../store/ui';
 import { Celebration } from './Celebration';
-import { IconBrowse, IconCalendar, IconChart, IconClose, IconGarden, IconInbox, IconNotes, IconPlus, IconSettings, IconSun, IconToday, IconUpcoming } from './Icons';
+import { IconBrowse, IconCalendar, IconChart, IconClose, IconGarden, IconInbox, IconNotes, IconPlus, IconSettings, IconSun, IconTarget, IconToday, IconUpcoming } from './Icons';
 import { Credit, LogoMark } from './Logo';
 import { Sheet } from './Sheet';
 import { QuickAdd } from './tasks/QuickAdd';
@@ -166,6 +166,7 @@ export function Sidebar() {
       <NavLink to="/upcoming" className={cls}><IconUpcoming /> <span>Upcoming</span></NavLink>
       <NavLink to="/inbox" className={cls}><IconInbox /> <span>Inbox</span><em>{count((t) => !t.projectId)}</em></NavLink>
       <NavLink to="/notes" className={cls}><IconNotes /> <span>Notes</span></NavLink>
+      <NavLink to="/goals" className={cls}><IconTarget /> <span>Goals</span></NavLink>
 
       <div className="side-group">
         <span>Projects</span>

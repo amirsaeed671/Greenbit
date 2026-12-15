@@ -15,6 +15,7 @@ const HabitForm = lazy(() => import('./pages/HabitForm'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Insights = lazy(() => import('./pages/Insights'));
 const Settings = lazy(() => import('./pages/Settings'));
+const Goals = lazy(() => import('./pages/Goals'));
 const SyncJoin = lazy(() => import('./pages/SyncJoin'));
 
 const s = (el: JSX.Element) => <Suspense fallback={null}>{el}</Suspense>;
@@ -38,6 +39,7 @@ export const routes = [
       { path: '/projects/:id', element: s(<ProjectView kind="project" />) },
       { path: '/labels/:id', element: s(<ProjectView kind="label" />) },
       { path: '/browse', element: s(<Browse />) },
+      { path: '/goals', element: s(<Goals />) },
       { path: '/notes', element: s(<Notes />) },
       { path: '/notes/:id', element: s(<Notes />) },
       {
