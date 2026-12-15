@@ -110,6 +110,12 @@ fun Divider() {
     Box(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.outline)) {}
 }
 
+/** Shown by a widget whose part of the app is turned off in Settings → Features; tapping opens that card. */
+@Composable
+fun ModuleOff(context: Context, name: String) {
+    Message(context.getString(R.string.module_off, name), androidx.glance.appwidget.action.actionStartActivity(openApp(context, "/settings#features")))
+}
+
 @Composable
 fun Message(text: String, onClick: Action? = null) {
     Box(GlanceModifier.fillMaxWidth().padding(vertical = 16.dp).let { if (onClick != null) it.clickable(onClick) else it }, contentAlignment = Alignment.Center) {

@@ -68,6 +68,7 @@ class InsightsWidget : GlanceAppWidget() {
             )
             when {
                 model == null -> Message(context.getString(R.string.loading))
+                model.b("off") -> ModuleOff(context, context.getString(R.string.module_habits))
                 model.b("empty") -> Message(context.getString(R.string.open_app_first), actionStartActivity(openApp(context)))
                 else -> Body(context, model, open)
             }
