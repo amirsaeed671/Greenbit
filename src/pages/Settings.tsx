@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ModulePicker } from '../components/ModulePicker';
+import { modulesOf } from '../core/modules';
 import { buildExport, exportFileName, validateImport, type BackupFile } from '../core/backup';
 import { useGardenData } from '../db/hooks';
 import { repo } from '../db/repo';
@@ -145,6 +147,14 @@ export default function Settings({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className="page stack">
       {!embedded && <h1>Settings</h1>}
+
+      <section className="card stack" id="features" aria-labelledby="features-title">
+        <div>
+          <h2 id="features-title" style={{ margin: 0 }}>Features</h2>
+          <p className="muted small">Turn off the parts of Greenbit you don't use. Nothing is deleted; turn them back on any time.</p>
+        </div>
+        <ModulePicker value={modulesOf(settings)} onChange={(modules) => void repo.updateSettings({ modules, modulesChosenAt: settings.modulesChosenAt ?? new Date().toISOString() })} />
+      </section>
 
       <section className="card stack">
         <h2>Preferences</h2>

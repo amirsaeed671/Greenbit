@@ -4,7 +4,7 @@ import { compareTasks, isOpen } from '../../core/tasks';
 import { periodOf } from '../../core/periods';
 import { volumeForPeriod } from '../../core/volume';
 import type { Habit } from '../../core/types';
-import { useGardenData, useTaskData } from '../../db/hooks';
+import { useGardenData, useModules, useTaskData } from '../../db/hooks';
 import { taskRepo } from '../../db/taskRepo';
 import { TaskSection, useTaskActions } from '../../components/tasks/TaskSection';
 import { TaskSheet } from '../../components/tasks/TaskSheet';
@@ -19,6 +19,7 @@ import { plantState } from '../../core/plant';
 export default function Today() {
   const { tasks, projects, labels, settings, loaded } = useTaskData();
   const garden = useGardenData();
+  const showHabits = useModules().habits;
   const today = useUI((s) => s.today);
   const { open, setOpen, complete } = useTaskActions();
   const [logHabit, setLogHabit] = useState<Habit | null>(null);
@@ -87,7 +88,7 @@ export default function Today() {
         }
       />
 
-      {habitsDue.length > 0 && (
+      {showHabits && habitsDue.length > 0 && (
         <section className="task-section">
           <header className="task-section-head">
             <h2>Habits to tend</h2>

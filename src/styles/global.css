@@ -1005,3 +1005,12 @@ kbd { font: inherit; font-size: 0.8em; padding: 1px 6px; border: 1px solid var(-
 .weekday-picker button { border: 0; border-left: 1px solid var(--border); border-radius: 0; box-shadow: none; min-height: 44px; background: var(--surface); color: var(--text-2); font: inherit; font-weight: 700; padding: 10px 0; cursor: pointer; }
 .weekday-picker button:first-child { border-left: 0; }
 .weekday-picker button[aria-pressed='true'] { background: var(--brand-soft); color: var(--brand-strong); }
+
+/* ---------- features (modules) ---------- */
+.module-picker { display: flex; flex-direction: column; gap: 8px; }
+.module-row { justify-content: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid transparent; }
+.module-row.on { border-color: var(--brand-soft); }
+.module-icon { flex: none; color: var(--text-2); }
+.module-row.on .module-icon { color: var(--brand); }
+.module-text { flex: 1; min-width: 0; }
+.module-row .switch { flex: none; }

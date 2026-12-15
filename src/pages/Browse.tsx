@@ -5,7 +5,7 @@ import { ProjectLinks, SyncBadge } from '../components/Layout';
 import { IconInbox, IconLeft, IconSettings, IconTarget } from '../components/Icons';
 import { Credit } from '../components/Logo';
 import { isOpen } from '../core/tasks';
-import { useTaskData } from '../db/hooks';
+import { useModules, useTaskData } from '../db/hooks';
 
 const Settings = lazy(() => import('./Settings'));
 
@@ -68,6 +68,7 @@ export default function Browse() {
   const { tasks } = useTaskData();
   const location = useLocation();
   const navigate = useNavigate();
+  const on = useModules();
   const open = location.hash === '#settings';
   const inbox = tasks.filter((t) => isOpen(t) && !t.projectId).length || '';
   const close = useCallback(() => {
@@ -83,12 +84,20 @@ export default function Browse() {
           <IconSettings width={24} height={24} />
         </button>
       </div>
-      <nav className="card browse-list" aria-label="Browse">
-        <NavLink to="/inbox" className={cls}><IconInbox /> <span>Inbox</span><em>{inbox}</em></NavLink>
-        <NavLink to="/goals" className={cls}><IconTarget /> <span>Goals</span></NavLink>
-        <ProjectLinks />
-        <SyncBadge />
-      </nav>
+      {on.tasks || on.notes ? (
+        <nav className="card browse-list" aria-label="Browse">
+          {on.tasks && (
+            <>
+              <NavLink to="/inbox" className={cls}><IconInbox /> <span>Inbox</span><em>{inbox}</em></NavLink>
+              <NavLink to="/goals" className={cls}><IconTarget /> <span>Goals</span></NavLink>
+            </>
+          )}
+          {(on.tasks || on.notes) && <ProjectLinks />}
+          <SyncBadge />
+        </nav>
+      ) : (
+        <p className="muted">Your habits live in the Habits tab. Settings are behind the gear.</p>
+      )}
       <SettingsPanel open={open} onClose={close} />
     </div>
   );

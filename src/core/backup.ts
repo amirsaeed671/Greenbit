@@ -103,6 +103,8 @@ const settingsSchema = z
       })
       .partial()
       .optional(),
+    modules: z.object({ tasks: z.boolean(), notes: z.boolean(), habits: z.boolean() }).partial().optional(),
+    modulesChosenAt: z.string().optional(),
   })
   .partial();
 

@@ -39,6 +39,17 @@ export interface Settings {
   reminderDismissedAt?: string;
   /** Daily and weekly task goals (src/core/taskGoals.ts); unset means the defaults. */
   taskGoals?: Partial<TaskGoals>;
+  /** Which parts of the app are on (src/core/modules.ts); unset means all of them. */
+  modules?: Partial<Modules>;
+  /** When the person picked their modules in the welcome dialog; unset on a device that never asked. */
+  modulesChosenAt?: string;
+}
+
+/** The app's three parts; at least one stays on. */
+export interface Modules {
+  tasks: boolean;
+  notes: boolean;
+  habits: boolean;
 }
 
 /** A stretch of days away (local dates, inclusive). `to` is unset while vacation mode is on. */

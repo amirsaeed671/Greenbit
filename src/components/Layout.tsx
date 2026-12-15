@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { isOpen } from '../core/tasks';
 import { colorHex, PROJECT_COLORS } from '../data/colors';
-import { useTaskData } from '../db/hooks';
+import { homePath, moduleOfPath, type ModuleId } from '../core/modules';
+import { useModules, useTaskData } from '../db/hooks';
 import { taskRepo } from '../db/taskRepo';
 import { useUI } from '../store/ui';
 import { Celebration } from './Celebration';
@@ -17,12 +18,13 @@ import { SyncAlert } from './SyncAlert';
 import { StorageAlert } from './StorageAlert';
 import { IconBug, IconSync } from './Icons';
 import { ReportBugLink } from './ReportBug';
+import { Welcome } from './Welcome';
 
-const MOBILE_TABS = [
-  { to: '/', label: 'Today', Icon: IconToday, end: true },
-  { to: '/upcoming', label: 'Upcoming', Icon: IconUpcoming },
-  { to: '/notes', label: 'Notes', Icon: IconNotes },
-  { to: '/habits', label: 'Habits', Icon: IconGarden },
+const MOBILE_TABS: { to: string; label: string; Icon: typeof IconToday; end?: boolean; module: ModuleId }[] = [
+  { to: '/', label: 'Today', Icon: IconToday, end: true, module: 'tasks' },
+  { to: '/upcoming', label: 'Upcoming', Icon: IconUpcoming, module: 'tasks' },
+  { to: '/notes', label: 'Notes', Icon: IconNotes, module: 'notes' },
+  { to: '/habits', label: 'Habits', Icon: IconGarden, module: 'habits' },
 ];
 
 const HABIT_TABS = [
@@ -125,25 +127,34 @@ export function Sidebar() {
   const { tasks } = useTaskData();
   const today = useUI((s) => s.today);
   const setQuickAdd = useUI((s) => s.setQuickAdd);
+  const on = useModules();
   const live = tasks.filter(isOpen);
   const count = (f: (t: (typeof live)[number]) => boolean) => live.filter(f).length || '';
   return (
     <>
-      <button className="btn primary add-btn" onClick={() => setQuickAdd(true)}>
-        <IconPlus width={18} height={18} /> Add task
-      </button>
-      <NavLink to="/" end className={cls}><IconToday /> <span>Today</span><em>{count((t) => !!t.dueDate && t.dueDate <= today)}</em></NavLink>
-      <NavLink to="/upcoming" className={cls}><IconUpcoming /> <span>Upcoming</span></NavLink>
-      <NavLink to="/inbox" className={cls}><IconInbox /> <span>Inbox</span><em>{count((t) => !t.projectId)}</em></NavLink>
-      <NavLink to="/notes" className={cls}><IconNotes /> <span>Notes</span></NavLink>
-      <NavLink to="/goals" className={cls}><IconTarget /> <span>Goals</span></NavLink>
+      {on.tasks && (
+        <>
+          <button className="btn primary add-btn" onClick={() => setQuickAdd(true)}>
+            <IconPlus width={18} height={18} /> Add task
+          </button>
+          <NavLink to="/" end className={cls}><IconToday /> <span>Today</span><em>{count((t) => !!t.dueDate && t.dueDate <= today)}</em></NavLink>
+          <NavLink to="/upcoming" className={cls}><IconUpcoming /> <span>Upcoming</span></NavLink>
+          <NavLink to="/inbox" className={cls}><IconInbox /> <span>Inbox</span><em>{count((t) => !t.projectId)}</em></NavLink>
+        </>
+      )}
+      {on.notes && <NavLink to="/notes" className={cls}><IconNotes /> <span>Notes</span></NavLink>}
+      {on.tasks && <NavLink to="/goals" className={cls}><IconTarget /> <span>Goals</span></NavLink>}
 
-      <ProjectLinks />
+      {(on.tasks || on.notes) && <ProjectLinks />}
 
-      <div className="side-group"><span>Habits</span></div>
-      {HABIT_TABS.map(({ to, label, Icon, end }) => (
-        <NavLink key={to} to={to} end={end} className={cls}><Icon /> <span>{label}</span></NavLink>
-      ))}
+      {on.habits && (
+        <>
+          <div className="side-group"><span>Habits</span></div>
+          {HABIT_TABS.map(({ to, label, Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={cls}><Icon /> <span>{label}</span></NavLink>
+          ))}
+        </>
+      )}
       <div className="side-group" />
       <NavLink to="/settings" className={cls}><IconSettings /> <span>Settings</span></NavLink>
       <SyncBadge />
@@ -160,19 +171,21 @@ export function Layout() {
   const setQuickAdd = useUI((s) => s.setQuickAdd);
   const { projects, labels, settings } = useTaskData();
   const location = useLocation();
-  const onTaskPage = !location.pathname.startsWith('/habits') && !location.pathname.startsWith('/notes') && !location.pathname.startsWith('/settings');
+  const on = useModules();
+  const onTaskPage = on.tasks && !location.pathname.startsWith('/habits') && !location.pathname.startsWith('/notes') && !location.pathname.startsWith('/settings');
+  const pathModule = moduleOfPath(location.pathname);
   const projectMatch = location.pathname.match(/^\/projects\/([^/]+)/);
   // Q opens quick add anywhere (unless typing).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.key.toLowerCase() !== 'q' || e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (!on.tasks || e.key.toLowerCase() !== 'q' || e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable="true"]')) return;
       e.preventDefault();
       setQuickAdd(true);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [setQuickAdd]);
+  }, [setQuickAdd, on.tasks]);
 
   return (
     <div className="shell">
@@ -185,7 +198,7 @@ export function Layout() {
           <Sidebar />
         </div>
         <div className="nav-links">
-          {MOBILE_TABS.map(({ to, label, Icon, end }) => (
+          {MOBILE_TABS.filter((t) => on[t.module]).map(({ to, label, Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `tab${isActive ? ' active' : ''}`}>
               <Icon />
               <span>{label}</span>
@@ -203,7 +216,7 @@ export function Layout() {
           <LogoMark size={30} />
           <span>Greenbit</span>
         </Link>
-        <Outlet />
+        {pathModule && !on[pathModule] ? <Navigate to={homePath(on)} replace /> : <Outlet />}
       </main>
       <AnimatePresence>
         {onTaskPage && !quickAddOpen && (
@@ -218,6 +231,7 @@ export function Layout() {
       </Sheet>
       <SyncAlert />
       <StorageAlert />
+      <Welcome />
       <Celebration />
       <Toasts />
     </div>
