@@ -1,0 +1,8 @@
+New: task goals, a Goals widget and a choice of features.
+• Goals: set daily and weekly task goals, with streaks, days off and vacation mode.
+• Goals widget for your home screen.
+• Turn Tasks, Notes or Habits off in Settings → Features; new users choose at first start.
+• Browse is now its own screen, with settings behind the gear.
+• Widgets sync quietly in the background.
+• Notes added from the widget keep their Markdown.
+• "+ Log" buttons on Today line up.
