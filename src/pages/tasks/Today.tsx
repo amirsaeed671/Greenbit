@@ -97,11 +97,12 @@ export default function Today() {
             {habitsDue.map(({ h, volume, plant }) => (
               <li key={h.id}>
                 <Plant species={h.plant} stage={plant.stage} wilting={plant.wilting} size={40} title="" />
-                <Link to={`/habits/${h.id}`} className="habit-strip-name">{h.name}</Link>
-                <span className="muted small">
-                  {volume}/{h.minimum} {h.unit} {THIS_PERIOD[h.frequency]}
-                </span>
-                <span className="spacer" />
+                <div className="habit-strip-text">
+                  <Link to={`/habits/${h.id}`} className="habit-strip-name">{h.name}</Link>
+                  <span className="muted small">
+                    {volume}/{h.minimum} {h.unit} {THIS_PERIOD[h.frequency]}
+                  </span>
+                </div>
                 <button className="btn small" onClick={() => setLogHabit(h)} aria-label={`Log ${h.name}`}>+ Log</button>
               </li>
             ))}

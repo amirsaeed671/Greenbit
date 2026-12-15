@@ -444,8 +444,11 @@ kbd { font: inherit; font-size: 0.8em; padding: 1px 6px; border: 1px solid var(-
 .add-task-btn:hover { color: var(--brand-strong); }
 .small-empty { padding: 20px 8px; }
 .habit-strip { list-style: none; margin: 0; padding: 0; }
-.habit-strip li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.habit-strip-name { font-weight: 700; color: var(--text); text-decoration: none; }
+/* Plant | name over amount | + Log: the button keeps its column however long the name is. */
+.habit-strip li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.habit-strip-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.habit-strip-name { font-weight: 700; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.habit-strip li .btn { white-space: nowrap; }
 
 .quick-add { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); margin: 6px 0; }
 .sheet .quick-add { border: 0; padding: 0; margin: 0; }
@@ -756,8 +759,11 @@ kbd { font: inherit; font-size: 0.8em; padding: 1px 6px; border: 1px solid var(-
 .add-task-btn:hover { color: var(--brand-strong); }
 .small-empty { padding: 20px 8px; }
 .habit-strip { list-style: none; margin: 0; padding: 0; }
-.habit-strip li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.habit-strip-name { font-weight: 700; color: var(--text); text-decoration: none; }
+/* Plant | name over amount | + Log: the button keeps its column however long the name is. */
+.habit-strip li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.habit-strip-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.habit-strip-name { font-weight: 700; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.habit-strip li .btn { white-space: nowrap; }
 
 .quick-add { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); margin: 6px 0; }
 .sheet .quick-add { border: 0; padding: 0; margin: 0; }
