@@ -131,6 +131,12 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_insights" />
         </receiver>
+        <receiver android:name=".widgets.GoalsWidgetReceiver" android:exported="true" android:label="@string/widget_goals">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_goals" />
+        </receiver>
 
         <!-- Reminders (plan §3.8). -->
         <receiver android:name=".reminders.ReminderReceiver" android:exported="false" />

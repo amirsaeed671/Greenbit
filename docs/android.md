@@ -35,7 +35,7 @@ cd android && ./gradlew -p sync-core test  # Kotlin sync core against the same v
 
 If you change sync crypto, the clock or merge, regenerate the vectors with `npm run vectors` and the Kotlin-sealed ones with `UPDATE_VECTORS=1 ./gradlew -p sync-core test`, and both suites must still pass.
 
-CI (`.github/workflows/android.yml`) runs the Kotlin tests, builds an unsigned release APK (for F-Droid, which signs its own builds) and an installable debug APK (artifact `greenbit-debug-installable`, signed with the committed testing-only `android/app/debug.keystore` so each build installs over the last), fails on any `com.google.android.gms`, `com.google.firebase` or Play Core dependency, and builds twice to compare the APKs.
+CI (`.github/workflows/android.yml`) runs the Kotlin tests, fails on any `com.google.android.gms`, `com.google.firebase` or Play Core dependency, runs the release lint checks, and builds an installable debug APK (artifact `greenbit-debug-installable`, signed with the committed testing-only `android/app/debug.keystore` so each build installs over the last). Signed release APKs come only from the Release workflow.
 
 ## How the pieces fit
 
@@ -122,4 +122,4 @@ Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) on GitLab, copy `fdroid/
 
 ### Reproducibility
 
-The Android workflow builds the release APK twice, the second time from a fresh copy at a different path, and fails if the two differ. Keep it green: the build must not embed timestamps, absolute paths or machine-specific values.
+F-Droid only ships our signed APK if its own build of the tag is byte-identical, so the build must not embed timestamps, absolute paths or machine-specific values. The first submission was closed until the app has been maintained for 3 months, so CI no longer checks this on every push. Before resubmitting, restore the "Build again from a clean copy in another directory and compare" step in `android.yml` from git history and make sure it passes.

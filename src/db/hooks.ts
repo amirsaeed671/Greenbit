@@ -1,3 +1,4 @@
+import { modulesOf, type Modules } from '../core/modules';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import type { Entry, Goal, Habit, Label, Note, Project, Settings, SyncMeta, Task } from '../core/types';
@@ -14,6 +15,11 @@ export function useTable<T extends SyncMeta>(table: SyncedTable): T[] | undefine
 
 export function useSettings(): Settings {
   return useLiveQuery(() => repo.getSettings(), []) ?? DEFAULT_SETTINGS;
+}
+
+/** Which of tasks, notes and habits are on (all of them until settings load). */
+export function useModules(): Modules {
+  return modulesOf(useSettings());
 }
 
 export interface GardenData {

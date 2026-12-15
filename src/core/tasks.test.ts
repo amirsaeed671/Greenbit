@@ -40,7 +40,7 @@ describe('recurrence', () => {
   });
   it('completing moves a recurring task and completes a normal one', () => {
     expect(completionPatch(T({ dueDate: today, recurrence: { freq: 'daily', interval: 1 } }), today, 'now')).toEqual({ dueDate: '2026-11-06', completions: [today] });
-    expect(completionPatch(T({ dueDate: today }), today, 'now')).toEqual({ completedAt: 'now' });
+    expect(completionPatch(T({ dueDate: today }), today, 'now')).toEqual({ completedAt: 'now', completions: [today] });
   });
   it('describes rules', () => {
     expect(describeRecurrence({ freq: 'weekly', interval: 1, byWeekday: [1, 2, 3, 4, 5] })).toBe('Every weekday');

@@ -16,8 +16,6 @@ import me.amirali.greenbit.Time
 import me.amirali.greenbit.core.CoreEngine
 import me.amirali.greenbit.mirror.MirrorDb
 import me.amirali.greenbit.reminders.SystemReceiver
-import me.amirali.greenbit.sync.NativeSync
-import me.amirali.greenbit.sync.SeedStore
 
 /**
  * Builds each widget's model with core.js and caches it in the widget's own state, so rendering
@@ -28,28 +26,16 @@ object Widgets {
 
     private suspend fun ids(context: Context, cls: Class<out GlanceAppWidget>): List<GlanceId> = GlanceAppWidgetManager(context).getGlanceIds(cls)
 
-    fun syncLine(context: Context): JsonObject {
-        val db = MirrorDb.get(context)
-        return JsonObject(buildMap {
-            put("on", JsonPrimitive(SeedStore.has(context)))
-            db.meta(NativeSync.RUNNING)?.toLongOrNull()?.let { put("since", JsonPrimitive(it)) }
-            db.meta(NativeSync.LAST)?.toLongOrNull()?.let { put("last", JsonPrimitive(it)) }
-            db.meta(NativeSync.ERROR)?.let { put("error", JsonPrimitive(it)) }
-        })
-    }
-
     suspend fun rebuild(context: Context, state: JsonObject) {
         val db = MirrorDb.get(context)
         val today = Time.today()
         val now = Time.nowTime()
         val empty = db.isEmpty()
-        val sync = syncLine(context).toString()
         suspend fun store(cls: Class<out GlanceAppWidget>, widget: GlanceAppWidget, model: suspend (Preferences) -> JsonObject) {
             for (id in ids(context, cls)) {
                 updateAppWidgetState(context, id) { p ->
                     val m = model(p)
                     p[WidgetKeys.MODEL] = JsonObject(m + ("empty" to JsonPrimitive(empty))).toString()
-                    p[WidgetKeys.SYNC] = sync
                 }
                 widget.update(context, id)
             }
@@ -76,18 +62,11 @@ object Widgets {
             val insights = CoreEngine.callObject(context, "insightsModel", state, today, 30, 28)
             store(InsightsWidget::class.java, InsightsWidget()) { insights }
         }
-        SystemReceiver.scheduleMidnight(context)
-    }
-
-    /** Just the sync line (spinner on/off), without rebuilding models. */
-    suspend fun redraw(context: Context) {
-        val sync = syncLine(context).toString()
-        for ((cls, w) in listOf(TasksWidget::class.java to TasksWidget(), HabitsWidget::class.java to HabitsWidget(), HabitWidget::class.java to HabitWidget(), NotesWidget::class.java to NotesWidget(), InsightsWidget::class.java to InsightsWidget())) {
-            for (id in ids(context, cls)) {
-                updateAppWidgetState(context, id) { it[WidgetKeys.SYNC] = sync }
-                w.update(context, id)
-            }
+        if (ids(context, GoalsWidget::class.java).isNotEmpty()) {
+            val goals = CoreEngine.callObject(context, "goalsModel", state, today)
+            store(GoalsWidget::class.java, GoalsWidget()) { goals }
         }
+        SystemReceiver.scheduleMidnight(context)
     }
 
     suspend fun setTaskFilter(context: Context, id: GlanceId, filter: JsonObject) {

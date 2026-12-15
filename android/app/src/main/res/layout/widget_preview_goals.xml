@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in the widget picker (Android 12+): sample goals in Greenbit's light colours. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/widget_preview_bg" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="8dp">
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_marginEnd="10dp" android:src="@drawable/widget_logo" android:importantForAccessibility="no" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/goals" android:textColor="#1E2B23" android:textSize="15sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="72dp" android:layout_height="72dp" android:layout_marginEnd="12dp">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/preview_ring" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+                android:text="@string/preview_goal_ring" android:textColor="#1E2B23" android:textSize="16sp" android:textStyle="bold" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/goal_today" android:textColor="#5B6A60" android:textSize="12sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_goal_to_go" android:textColor="#1E2B23" android:textSize="14sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/preview_goal_week" android:textColor="#5B6A60" android:textSize="12sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="3dp" android:orientation="horizontal" android:background="@drawable/preview_bar_track">
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="72" android:background="@drawable/preview_bar_min" />
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"
+            android:background="@drawable/preview_note" android:paddingHorizontal="8dp" android:paddingVertical="6dp" android:layout_marginEnd="6dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/daily_streak" android:textColor="#5B6A60" android:textSize="11sp" android:maxLines="1" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_daily_streak" android:textColor="#1E2B23" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"
+            android:background="@drawable/preview_note" android:paddingHorizontal="8dp" android:paddingVertical="6dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/weekly_streak" android:textColor="#5B6A60" android:textSize="11sp" android:maxLines="1" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_weekly_streak" android:textColor="#1E2B23" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -44,16 +44,12 @@ class NotesWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(LocalGlanceId.current)
         val prefs = currentState<Preferences>()
         val model = prefs.json(WidgetKeys.MODEL)
-        val sync = SyncLine.from(prefs.json(WidgetKeys.SYNC))
         WidgetFrame {
             Header(
                 title = { Text(context.getString(R.string.notes), style = heading, maxLines = 1, modifier = GlanceModifier.clickable(actionStartActivity(openApp(context, "/notes")))) },
                 actions = {
-                    SyncButton(context, sync)
-                    Spacer(GlanceModifier.width(6.dp))
                     IconButton("＋", context.getString(R.string.add_note), actionStartActivity(popup(context, QuickNoteActivity::class.java, appWidgetId)), filled = true)
                 },
-                sync = sync,
                 context = context,
             )
             val notes = (model?.get("notes") as? JsonArray).orEmpty().map { it.jsonObject }

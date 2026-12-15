@@ -18,6 +18,7 @@ import { plantState } from '../src/core/plant';
 import { parseQuickAdd } from '../src/core/quickadd';
 import { allReminders } from '../src/core/reminders';
 import { SYNCED } from '../src/core/synced';
+import { goalsSummary, type GoalsSummary } from '../src/core/taskGoals';
 import { compareTasks, completionPatch, describeRecurrence, isOpen, isOverdue, reminderTime } from '../src/core/tasks';
 import type { Entry, Habit, Label, Note, Priority, Project, Settings, Task, WeekStart } from '../src/core/types';
 import { DEFAULT_SETTINGS } from '../src/core/types';
@@ -395,6 +396,13 @@ export function insightsModel(state: CoreState, today: string, days = 30, heatDa
   };
 }
 
+/* ------------------------------- goals widget ------------------------------- */
+
+/** The Goals page in brief: today's and this week's progress against the task goals, and the streaks. */
+export function goalsModel(state: CoreState, today: string): GoalsSummary {
+  return goalsSummary(live<Task>(state.tables.tasks), settingsOf(state), today);
+}
+
 /** The most common amount among the habit's last 20 entries (ties: the most recent); 1 if none. */
 export function mostUsedAmount(entries: Entry[], habitId: string): number {
   const recent = entries
@@ -436,7 +444,9 @@ export function plainText(md: string): string {
     .replace(/~~(.*?)~~/g, '$1')
     .replace(/`([^`]*)`/g, '$1')
     .replace(/^\s*(?:-{3,}|\*{3,})\s*$/gm, '')
+    .replace(/\\([\\`*_{}[\]()#+\-.!>|~])/g, '$1')
     .replace(/[ \t]+/g, ' ')
+    .replace(/ \n/g, '\n')
     .replace(/\n{2,}/g, '\n')
     .trim();
 }
@@ -448,13 +458,28 @@ export function notesModel(state: CoreState, limit = 30): NoteRow[] {
     .map((n) => ({ id: n.id, title: n.title.trim() || 'Untitled', preview: plainText(n.body).slice(0, 240), pinned: n.pinned, updatedAt: n.updatedAt }));
 }
 
-/** A note from the Quick-note popup: plain text body stored as Markdown (line breaks kept). */
+/** Lines that start a Markdown block (and so need no hard break before them). */
+const BLOCK_START = /^\s{0,3}(?:#{1,6}\s|>|[-*+]\s|\d+[.)]\s|```|~~~|\|)/;
+
+/**
+ * A note from the Quick-note popup. The body is Markdown, as in the app's editor: "# Plan" is a
+ * heading and "- milk" a list item. A line break between two plain lines is kept (a Markdown hard
+ * break), since in a text box Enter means a new line; code blocks are left exactly as typed.
+ */
 export function quickNote(title: string, body: string, nowIso: string, projectId?: string): Omit<Note, 'id' | 'hlc' | 'updatedAt'> {
-  const md = body
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((l) => l.replace(/^([#>*+-]|\d+[.)])(?=\s)/, '\\$1'))
-    .join('  \n');
+  const lines = body.replace(/\r\n?/g, '\n').split('\n');
+  let fenced = false;
+  const md = lines
+    .map((line, i) => {
+      if (/^\s{0,3}(?:```|~~~)/.test(line)) {
+        fenced = !fenced;
+        return line;
+      }
+      const next = lines[i + 1];
+      const breakAfter = !fenced && line.trim() !== '' && !!next?.trim() && !BLOCK_START.test(next) && !/^\s{0,3}(?:#{1,6}\s|\|)/.test(line);
+      return breakAfter ? `${line.trimEnd()}  ` : line;
+    })
+    .join('\n');
   return { title: title.trim(), body: md.trim(), pinned: false, projectId, labels: [], createdAt: nowIso };
 }
 
@@ -494,6 +519,7 @@ export const api = {
   quickAdd,
   habitsModel,
   insightsModel,
+  goalsModel,
   mostUsedAmount,
   notesModel,
   quickNote,

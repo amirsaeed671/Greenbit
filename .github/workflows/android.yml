@@ -27,7 +27,7 @@ jobs:
         run: ./gradlew --no-daemon -p sync-core test
 
   apk:
-    name: Build APK, dependency check, reproducibility
+    name: Build APK, dependency check, lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,30 +51,11 @@ jobs:
             echo "::error::A proprietary Google dependency is in the release build"; exit 1
           fi
           echo "No proprietary Google dependencies."
-      - name: Build release APK (unsigned)
+      - name: Lint (the release checks)
+        # assembleRelease used to run these implicitly; they catch real problems (missing
+        # translations' formats, wrong API levels), so run them without building a release APK.
         working-directory: android
-        run: ./gradlew --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/first.apk"
-      - name: Build again from a clean copy in another directory and compare
-        # F-Droid rebuilds each release on its own server and ships our signed APK only if its
-        # build matches ours byte for byte, so a different path must give the same APK.
-        run: |
-          other="$RUNNER_TEMP/elsewhere/build/me.amirali.greenbit"
-          mkdir -p "$other"
-          git ls-files -z | xargs -0 cp --parents -t "$other"
-          cd "$other"
-          npm ci --no-audit --no-fund
-          npm run cap:sync
-          (cd android && ./gradlew --no-daemon assembleRelease)
-          second="$other/android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          if cmp -s "$RUNNER_TEMP/first.apk" "$second"; then
-            echo "Reproducible: both builds are byte-identical."
-          else
-            echo "::error::The two release builds differ, so F-Droid could not verify a release; see docs/android.md (Reproducible builds)."
-            (cd "$RUNNER_TEMP" && mkdir a b && cd a && unzip -q ../first.apk && cd ../b && unzip -q "$second" && cd .. && diff -rq a b | head -40) || true
-            exit 1
-          fi
-      # The release APK above is unsigned (releases are signed by the Release workflow), so phones
-      # refuse to install it. This one is signed with a testing key, for installing and testing.
+        run: ./gradlew --no-daemon :app:lintVitalRelease
       - name: Build debug APK (installable)
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
@@ -82,9 +63,4 @@ jobs:
         with:
           name: greenbit-debug-installable
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: greenbit-release-unsigned
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           retention-days: 14

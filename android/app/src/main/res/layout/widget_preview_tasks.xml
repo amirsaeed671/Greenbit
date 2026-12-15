@@ -3,17 +3,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
     android:background="@drawable/widget_preview_bg" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="4dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="8dp">
         <ImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_marginEnd="10dp" android:src="@drawable/widget_logo" android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/preview_today" android:textColor="#1E2B23" android:textSize="15sp" android:textStyle="bold" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/preview_synced" android:textColor="#5B6A60" android:textSize="12sp" />
         </LinearLayout>
-        <TextView android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/preview_button_soft"
-            android:gravity="center" android:text="⟳" android:textColor="#1E2B23" android:textSize="18sp" android:textStyle="bold" />
-        <TextView android:layout_width="36dp" android:layout_height="36dp" android:layout_marginStart="6dp" android:background="@drawable/preview_button"
+        <TextView android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/preview_button"
             android:gravity="center" android:text="＋" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="11dp" android:paddingBottom="10dp">

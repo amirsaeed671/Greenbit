@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Entry, Habit, Label, Note, Project, Task } from '../src/core/types';
 import { summarize } from '../src/core/analytics';
 import { addDays } from '../src/core/dates';
-import { call, completeTask, habitsModel, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
+import { call, completeTask, goalsModel, habitsModel, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
 
 const TODAY = '2026-12-09'; // a Wednesday
 let seq = 0;
@@ -240,13 +240,16 @@ describe('notes model', () => {
   });
   it('previews are plain text', () => {
     const md = '# Plan\n\n- [ ] **Buy** _milk_\n- [x] ~~eggs~~\n1. call [Sam](https://x.y)\n\n> quote `code`\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nlet x = 1;\n```';
-    expect(plainText(md)).toBe('Plan\nBuy milk\neggs\ncall Sam\nquote code\n a b \n 1 2 \nlet x = 1;');
+    expect(plainText(md)).toBe('Plan\nBuy milk\neggs\ncall Sam\nquote code\n a b\n 1 2\nlet x = 1;');
   });
-  it('quick notes keep plain text as typed', () => {
-    const q = quickNote(' Groceries ', 'milk\n- not a list\n# not a heading', '2026-12-09T10:00:00Z');
+  it('quick notes are Markdown, with line breaks kept between plain lines', () => {
+    const q = quickNote(' Groceries ', '# Plan\r\nmilk\neggs\n- bread\n- jam\n\n> later\n```\na\nb\n```', '2026-12-09T10:00:00Z');
     expect(q.title).toBe('Groceries');
-    expect(q.body).toBe('milk  \n\\- not a list  \n\\# not a heading');
-    expect(plainText(q.body)).toContain('not a list');
+    expect(q.body).toBe('# Plan\nmilk  \neggs\n- bread\n- jam\n\n> later\n```\na\nb\n```');
+    expect(plainText(q.body)).toBe('Plan\nmilk\neggs\nbread\njam\nlater\na\nb');
+  });
+  it('previews drop Markdown escapes', () => {
+    expect(plainText('\\# gellix d  \n\\- fjdnd')).toBe('# gellix d\n- fjdnd');
   });
 });
 
@@ -285,5 +288,24 @@ describe('core.js bundle', () => {
     expect(JSON.parse(core.call('nope', '[]'))).toEqual({ error: 'Unknown function: nope' });
     expect(JSON.parse(core.call('tasksModel', '[null]')).error).toBeTruthy();
     expect(JSON.parse(call('nope', '[]')).error).toBe('Unknown function: nope');
+  });
+});
+
+describe('goals model', () => {
+  const done = (day: string, n: number) => Array.from({ length: n }, () => task({ completedAt: `${day}T10:00:00Z`, completions: [day] }));
+  const tasks = [...done(TODAY, 3), ...done('2026-12-08', 2), ...done('2026-12-07', 2), task({ title: 'open' })];
+
+  it('counts today and this week against the saved goals', () => {
+    const m = goalsModel(state({ tasks }, { weekStartsOn: 1, taskGoals: { daily: 2, weekly: 10 } }), TODAY);
+    expect(m.today).toMatchObject({ done: 3, goal: 2, met: true });
+    expect(m.week).toMatchObject({ done: 7, goal: 10, met: false, start: '2026-12-07' });
+    expect(m.dailyStreak).toBe(3);
+    expect(m.days.map((d) => d.count)).toEqual([0, 0, 0, 0, 2, 2, 3]);
+  });
+
+  it('uses the default goals when none are saved', () => {
+    const m = goalsModel(state({ tasks }), TODAY);
+    expect(m.goals.daily).toBe(5);
+    expect(m.today.met).toBe(false);
   });
 });

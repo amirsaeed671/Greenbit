@@ -71,7 +71,7 @@ docs/            android.md (current); PLAN.md (the original habit-only plan, pa
 
 ### Android and releases
 - No Google Play Services, Firebase or Play libraries; CI fails the build if they appear.
-- The release build must be **reproducible**: CI builds it twice from different paths and compares the outputs. Don't add timestamps, absolute paths or machine-specific values to anything built.
+- Keep the release build **reproducible** (F-Droid will verify it when the app is resubmitted): don't add timestamps, absolute paths or machine-specific values to anything built. CI no longer checks this on every push; restore the double-build check in `android.yml` (see git history) before resubmitting.
 - The version comes from `package.json` (`version` and `androidVersionCode` = major·10000 + minor·100 + patch).
 - To release: bump both versions, add `fastlane/metadata/android/en-US/changelogs/<code>.txt`, then tag `vX.Y.Z`. The Release workflow signs and publishes the APK, and F-Droid picks up the tag.
 - Never commit keystores. The release cert fingerprint lives in `fdroid/me.amirali.greenbit.yml` and `public/.well-known/assetlinks.json`.
@@ -91,5 +91,5 @@ docs/            android.md (current); PLAN.md (the original habit-only plan, pa
 
 ## CI (`.github/workflows`)
 - `test.yml`: Node 20 and 22, running typecheck, `check:core` and `npm test`.
-- `android.yml`: the Kotlin `sync-core` tests; `cap:sync`; a check for banned dependencies; a reproducible release APK; a debug APK.
+- `android.yml`: the Kotlin `sync-core` tests; `cap:sync`; a check for banned dependencies; release lint; a debug APK.
 - `release.yml`: runs on `v*` tags. It checks the version, signs the APK, verifies the signer against the F-Droid recipe, and creates a GitHub release.

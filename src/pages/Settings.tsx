@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ModulePicker } from '../components/ModulePicker';
+import { modulesOf } from '../core/modules';
 import { buildExport, exportFileName, validateImport, type BackupFile } from '../core/backup';
 import { useGardenData } from '../db/hooks';
 import { repo } from '../db/repo';
@@ -89,7 +91,8 @@ function EraseAllSheet({ open, summary, onClose }: { open: boolean; summary: str
   );
 }
 
-export default function Settings() {
+/** `embedded`: shown inside the phone Browse screen's settings panel, which has its own heading. */
+export default function Settings({ embedded = false }: { embedded?: boolean }) {
   const { hash } = useLocation();
   const [erasing, setErasing] = useState(false);
   const quoteHidden = useQuoteHidden();
@@ -143,7 +146,15 @@ export default function Settings() {
 
   return (
     <div className="page stack">
-      <h1>Settings</h1>
+      {!embedded && <h1>Settings</h1>}
+
+      <section className="card stack" id="features" aria-labelledby="features-title">
+        <div>
+          <h2 id="features-title" style={{ margin: 0 }}>Features</h2>
+          <p className="muted small">Turn off the parts of Greenbit you don't use. Nothing is deleted; turn them back on any time.</p>
+        </div>
+        <ModulePicker value={modulesOf(settings)} onChange={(modules) => void repo.updateSettings({ modules, modulesChosenAt: settings.modulesChosenAt ?? new Date().toISOString() })} />
+      </section>
 
       <section className="card stack">
         <h2>Preferences</h2>

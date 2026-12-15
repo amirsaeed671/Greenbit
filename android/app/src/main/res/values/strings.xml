@@ -17,12 +17,7 @@
 
     <!-- Sync status -->
     <string name="syncing">Syncing…</string>
-    <string name="sync_now">Sync now</string>
-    <string name="sync_off">Sync is off</string>
-    <string name="sync_problem_detail">Couldn\'t sync: %1$s</string>
     <string name="sync_timed_out">it took too long, will retry</string>
-    <string name="synced_ago">Synced %1$s</string>
-    <string name="not_synced_yet">Not synced yet</string>
 
     <!-- Widgets -->
     <string name="widget_tasks">Tasks</string>
@@ -62,6 +57,25 @@
     <string name="four_weeks_ago">4 weeks ago</string>
     <string name="heat_description">Habits tended on %1$d of the last %2$d days</string>
     <string name="insights_footer">Active %1$d of %2$d days · ☀️ %3$s sunlight</string>
+    <string name="widget_goals">Goals</string>
+    <string name="widget_goals_desc">Your daily and weekly task goals, with streaks</string>
+    <string name="goals">Goals</string>
+    <string name="goals_off">Task goals are off. Turn them on in the app’s Goals page.</string>
+    <string name="goal_today">Today</string>
+    <string name="goal_met_today">Daily goal reached 🎉</string>
+    <string name="goal_day_off">Day off · enjoy it</string>
+    <string name="goal_vacation">On vacation · streaks are safe</string>
+    <string name="goal_to_go">%d to go</string>
+    <string name="goal_this_week">This week %1$d / %2$d</string>
+    <string name="goal_ring_description">%1$d of %2$d tasks done today</string>
+    <string name="goal_days_description">Daily goal met on %d of the last 7 days</string>
+    <string name="daily_streak">Daily streak</string>
+    <string name="weekly_streak">Weekly streak</string>
+    <string name="preview_goal_ring">3/5</string>
+    <string name="preview_goal_to_go">2 to go</string>
+    <string name="preview_goal_week">This week 18 / 25</string>
+    <string name="preview_daily_streak">🔥 6 days</string>
+    <string name="preview_weekly_streak">🏆 3 weeks</string>
     <string name="insights_no_habits">Plant a habit in the app to see your streaks and completion rate here.</string>
     <plurals name="days">
         <item quantity="one">%d day</item>
@@ -109,10 +123,9 @@
     <string name="note_optional">Note (optional)</string>
     <string name="log">Log</string>
     <string name="title">Title</string>
-    <string name="note_hint">Write something…</string>
+    <string name="note_hint">Write something… Markdown works, e.g. # Heading or - item</string>
 
     <!-- Sample content in the widget picker's previews. -->
-    <string name="preview_synced">Synced 2 min ago</string>
     <string name="preview_today">Today  ▾  3</string>
     <string name="preview_task1">Call the dentist</string>
     <string name="preview_task1_meta">Today 9:00 AM  ·  # Health</string>

@@ -37,6 +37,40 @@ export interface Settings {
   calendarMode: 'per-habit' | 'combined';
   lastExportAt?: string;
   reminderDismissedAt?: string;
+  /** Daily and weekly task goals (src/core/taskGoals.ts); unset means the defaults. */
+  taskGoals?: Partial<TaskGoals>;
+  /** Which parts of the app are on (src/core/modules.ts); unset means all of them. */
+  modules?: Partial<Modules>;
+  /** When the person picked their modules in the welcome dialog; unset on a device that never asked. */
+  modulesChosenAt?: string;
+}
+
+/** The app's three parts; at least one stays on. */
+export interface Modules {
+  tasks: boolean;
+  notes: boolean;
+  habits: boolean;
+}
+
+/** A stretch of days away (local dates, inclusive). `to` is unset while vacation mode is on. */
+export interface Vacation {
+  from: string;
+  to?: string;
+}
+
+/** Daily and weekly targets for completed tasks (Settings.taskGoals). */
+export interface TaskGoals {
+  enabled: boolean;
+  /** Tasks to complete each day. */
+  daily: number;
+  /** Tasks to complete each week (the week starts on Settings.weekStartsOn). */
+  weekly: number;
+  /** Celebrate when a goal is reached. */
+  celebrate: boolean;
+  /** Weekdays (0 = Sunday … 6 = Saturday) that never break the daily streak. */
+  daysOff: number[];
+  /** Vacation mode, past and present: days and weeks inside one never break a streak. */
+  vacations: Vacation[];
 }
 
 export interface Period {

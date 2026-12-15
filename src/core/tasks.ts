@@ -71,7 +71,8 @@ export function completionPatch(task: Task, today: string, nowIso: string): Part
     if (next) return { dueDate: next, completions: [...(task.completions ?? []), today] };
     return { completedAt: nowIso, completions: [...(task.completions ?? []), today] };
   }
-  return { completedAt: nowIso };
+  // The local date too: completedAt is UTC, and goals count completions per local day.
+  return { completedAt: nowIso, completions: [...(task.completions ?? []), today] };
 }
 
 export const isOpen = (t: Task) => !t.completedAt && !t.deletedAt;
