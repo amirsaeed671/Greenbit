@@ -1,0 +1,3 @@
+Widget fixes.
+• Tasks widget: the checkbox of an open task now shows a faint wash of its priority colour instead of a white circle.
+• Widgets for a feature you turned off in Settings → Features now say so. Tap one to turn the feature back on.
