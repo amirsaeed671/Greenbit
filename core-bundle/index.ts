@@ -18,6 +18,7 @@ import { plantState } from '../src/core/plant';
 import { parseQuickAdd } from '../src/core/quickadd';
 import { allReminders } from '../src/core/reminders';
 import { SYNCED } from '../src/core/synced';
+import { goalsSummary, type GoalsSummary } from '../src/core/taskGoals';
 import { compareTasks, completionPatch, describeRecurrence, isOpen, isOverdue, reminderTime } from '../src/core/tasks';
 import type { Entry, Habit, Label, Note, Priority, Project, Settings, Task, WeekStart } from '../src/core/types';
 import { DEFAULT_SETTINGS } from '../src/core/types';
@@ -395,6 +396,13 @@ export function insightsModel(state: CoreState, today: string, days = 30, heatDa
   };
 }
 
+/* ------------------------------- goals widget ------------------------------- */
+
+/** The Goals page in brief: today's and this week's progress against the task goals, and the streaks. */
+export function goalsModel(state: CoreState, today: string): GoalsSummary {
+  return goalsSummary(live<Task>(state.tables.tasks), settingsOf(state), today);
+}
+
 /** The most common amount among the habit's last 20 entries (ties: the most recent); 1 if none. */
 export function mostUsedAmount(entries: Entry[], habitId: string): number {
   const recent = entries
@@ -511,6 +519,7 @@ export const api = {
   quickAdd,
   habitsModel,
   insightsModel,
+  goalsModel,
   mostUsedAmount,
   notesModel,
   quickNote,

@@ -62,6 +62,10 @@ object Widgets {
             val insights = CoreEngine.callObject(context, "insightsModel", state, today, 30, 28)
             store(InsightsWidget::class.java, InsightsWidget()) { insights }
         }
+        if (ids(context, GoalsWidget::class.java).isNotEmpty()) {
+            val goals = CoreEngine.callObject(context, "goalsModel", state, today)
+            store(GoalsWidget::class.java, GoalsWidget()) { goals }
+        }
         SystemReceiver.scheduleMidnight(context)
     }
 

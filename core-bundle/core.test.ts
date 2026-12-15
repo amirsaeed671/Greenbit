@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Entry, Habit, Label, Note, Project, Task } from '../src/core/types';
 import { summarize } from '../src/core/analytics';
 import { addDays } from '../src/core/dates';
-import { call, completeTask, habitsModel, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
+import { call, completeTask, goalsModel, habitsModel, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
 
 const TODAY = '2026-12-09'; // a Wednesday
 let seq = 0;
@@ -288,5 +288,24 @@ describe('core.js bundle', () => {
     expect(JSON.parse(core.call('nope', '[]'))).toEqual({ error: 'Unknown function: nope' });
     expect(JSON.parse(core.call('tasksModel', '[null]')).error).toBeTruthy();
     expect(JSON.parse(call('nope', '[]')).error).toBe('Unknown function: nope');
+  });
+});
+
+describe('goals model', () => {
+  const done = (day: string, n: number) => Array.from({ length: n }, () => task({ completedAt: `${day}T10:00:00Z`, completions: [day] }));
+  const tasks = [...done(TODAY, 3), ...done('2026-12-08', 2), ...done('2026-12-07', 2), task({ title: 'open' })];
+
+  it('counts today and this week against the saved goals', () => {
+    const m = goalsModel(state({ tasks }, { weekStartsOn: 1, taskGoals: { daily: 2, weekly: 10 } }), TODAY);
+    expect(m.today).toMatchObject({ done: 3, goal: 2, met: true });
+    expect(m.week).toMatchObject({ done: 7, goal: 10, met: false, start: '2026-12-07' });
+    expect(m.dailyStreak).toBe(3);
+    expect(m.days.map((d) => d.count)).toEqual([0, 0, 0, 0, 2, 2, 3]);
+  });
+
+  it('uses the default goals when none are saved', () => {
+    const m = goalsModel(state({ tasks }), TODAY);
+    expect(m.goals.daily).toBe(5);
+    expect(m.today.met).toBe(false);
   });
 });
