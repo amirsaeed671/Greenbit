@@ -66,7 +66,6 @@ class TasksWidget : GlanceAppWidget() {
         val glanceId = LocalGlanceId.current
         val prefs = currentState<Preferences>()
         val model = prefs.json(WidgetKeys.MODEL)
-        val sync = SyncLine.from(prefs.json(WidgetKeys.SYNC))
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
         val filter = prefs[WidgetKeys.FILTER]
         WidgetFrame {
@@ -83,11 +82,8 @@ class TasksWidget : GlanceAppWidget() {
                     }
                 },
                 actions = {
-                    SyncButton(context, sync)
-                    Spacer(GlanceModifier.width(6.dp))
                     IconButton("＋", context.getString(R.string.add_task), actionStartActivity(popup(context, QuickAddActivity::class.java, appWidgetId).putExtra(QuickAddActivity.EXTRA_DATE, defaultDate(model))), filled = true)
                 },
-                sync = sync,
                 context = context,
             )
             when {

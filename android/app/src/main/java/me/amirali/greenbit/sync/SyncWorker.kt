@@ -31,7 +31,6 @@ import me.amirali.greenbit.R
 import me.amirali.greenbit.mirror.MirrorDb
 import me.amirali.greenbit.synccore.SyncFailure
 import me.amirali.greenbit.synccore.SyncOutcome
-import me.amirali.greenbit.widgets.Widgets
 import java.util.concurrent.TimeUnit
 
 /** Native sync with the relay while the app may be closed (plan §3.4). */
@@ -50,7 +49,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             return Result.success()
         }
         db.setMeta(NativeSync.RUNNING, System.currentTimeMillis().toString())
-        runCatching { Widgets.redraw(ctx) }
         var applied = 0
         try {
             // Bounded, and interruptible: a stalled network call or JS engine can't leave the worker

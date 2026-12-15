@@ -17,12 +17,7 @@
 
     <!-- Sync status -->
     <string name="syncing">Syncing…</string>
-    <string name="sync_now">Sync now</string>
-    <string name="sync_off">Sync is off</string>
-    <string name="sync_problem_detail">Couldn\'t sync: %1$s</string>
     <string name="sync_timed_out">it took too long, will retry</string>
-    <string name="synced_ago">Synced %1$s</string>
-    <string name="not_synced_yet">Not synced yet</string>
 
     <!-- Widgets -->
     <string name="widget_tasks">Tasks</string>
@@ -112,7 +107,6 @@
     <string name="note_hint">Write something…</string>
 
     <!-- Sample content in the widget picker's previews. -->
-    <string name="preview_synced">Synced 2 min ago</string>
     <string name="preview_today">Today  ▾  3</string>
     <string name="preview_task1">Call the dentist</string>
     <string name="preview_task1_meta">Today 9:00 AM  ·  # Health</string>

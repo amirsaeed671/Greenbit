@@ -59,13 +59,11 @@ class InsightsWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val prefs = currentState<Preferences>()
         val model = prefs.json(WidgetKeys.MODEL)
-        val sync = SyncLine.from(prefs.json(WidgetKeys.SYNC))
         val open = actionStartActivity(openApp(context, "/habits/insights"))
         WidgetFrame {
             Header(
                 title = { Text(context.getString(R.string.insights), style = heading, maxLines = 1, modifier = GlanceModifier.clickable(open)) },
-                actions = { SyncButton(context, sync) },
-                sync = sync,
+                actions = {},
                 context = context,
             )
             when {

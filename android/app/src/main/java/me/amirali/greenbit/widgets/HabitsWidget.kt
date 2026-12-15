@@ -58,13 +58,11 @@ class HabitsWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val prefs = currentState<Preferences>()
         val model = prefs.json(WidgetKeys.MODEL)
-        val sync = SyncLine.from(prefs.json(WidgetKeys.SYNC))
         val ticked = prefs[WidgetKeys.TICK]
         WidgetFrame {
             Header(
                 title = { Text(context.getString(R.string.habits), style = heading, maxLines = 1, modifier = GlanceModifier.clickable(actionStartActivity(openApp(context, "/habits")))) },
-                actions = { SyncButton(context, sync) },
-                sync = sync,
+                actions = {},
                 context = context,
             )
             val habits = (model?.get("habits") as? JsonArray).orEmpty().map { it.jsonObject }

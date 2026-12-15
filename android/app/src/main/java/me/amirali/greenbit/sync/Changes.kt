@@ -55,11 +55,7 @@ object Changes {
     /** Rebuild every widget's model and reschedule reminders from one snapshot of the mirror. */
     suspend fun refreshNow(context: Context) = refreshing.withLock {
         val state = MirrorDb.get(context).snapshot()
-        runCatching { Widgets.rebuild(context, state) }.onFailure {
-            Log.w(TAG, "widget refresh failed", it)
-            // Models couldn't be rebuilt, but the sync line (spinner, "Synced …") must still update.
-            runCatching { Widgets.redraw(context) }
-        }
+        runCatching { Widgets.rebuild(context, state) }.onFailure { Log.w(TAG, "widget refresh failed", it) }
         runCatching { Reminders.reschedule(context, state) }.onFailure { Log.w(TAG, "reminder scheduling failed", it) }
     }
 }
