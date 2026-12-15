@@ -1,0 +1,5 @@
+Fixes widget sync getting stuck.
+• After an edit in a widget, widgets could show "Syncing…" forever and the change never reached other devices: Android could stop the app before the widgets heard the sync had ended, and a stalled sync blocked later ones. Syncs now finish, time out and retry, and the spinner clears itself.
+• A failed sync now says why.
+• Tasks widget: roomier rows, dividers, labels, project on the right.
+• Widgets show the Greenbit logo; tap it to open the app.
