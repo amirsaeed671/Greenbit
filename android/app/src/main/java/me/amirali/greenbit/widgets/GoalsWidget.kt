@@ -67,6 +67,7 @@ class GoalsWidget : GlanceAppWidget() {
             )
             when {
                 model == null -> Message(context.getString(R.string.loading))
+                model.b("off") -> ModuleOff(context, context.getString(R.string.module_tasks))
                 model.b("empty") -> Message(context.getString(R.string.open_app_first), actionStartActivity(openApp(context)))
                 (model["goals"] as? JsonObject)?.b("enabled") == false -> Message(context.getString(R.string.goals_off), open)
                 else -> Body(context, model, open)

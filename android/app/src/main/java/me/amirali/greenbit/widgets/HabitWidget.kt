@@ -60,6 +60,7 @@ class HabitWidget : GlanceAppWidget() {
         val choose = actionStartActivity(popup(context, WidgetConfigActivity::class.java, appWidgetId))
         WidgetFrame {
             when {
+                model?.b("off") == true -> ModuleOff(context, context.getString(R.string.module_habits))
                 prefs[WidgetKeys.HABIT] == null -> Message(context.getString(R.string.choose_habit), choose)
                 model == null -> Message(context.getString(R.string.loading))
                 h == null -> Message(context.getString(R.string.habit_gone), choose)

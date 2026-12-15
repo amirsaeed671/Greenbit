@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Priority 3's see-through wash inside an open task's checkbox (12%, as .task-check.p3 on the web).
+     Baked in rather than tinted: a tint is drawn over the drawable's own white, which came out nearly opaque. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp" android:viewportWidth="22" android:viewportHeight="22">
+    <path android:pathData="M11,0a11,11 0 1,0 0.001,0z" android:fillColor="#1F5297FF" />
+</vector>

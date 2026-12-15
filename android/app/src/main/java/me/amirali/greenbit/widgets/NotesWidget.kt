@@ -48,13 +48,14 @@ class NotesWidget : GlanceAppWidget() {
             Header(
                 title = { Text(context.getString(R.string.notes), style = heading, maxLines = 1, modifier = GlanceModifier.clickable(actionStartActivity(openApp(context, "/notes")))) },
                 actions = {
-                    IconButton("＋", context.getString(R.string.add_note), actionStartActivity(popup(context, QuickNoteActivity::class.java, appWidgetId)), filled = true)
+                    if (model?.b("off") != true) IconButton("＋", context.getString(R.string.add_note), actionStartActivity(popup(context, QuickNoteActivity::class.java, appWidgetId)), filled = true)
                 },
                 context = context,
             )
             val notes = (model?.get("notes") as? JsonArray).orEmpty().map { it.jsonObject }
             when {
                 model == null -> Message(context.getString(R.string.loading))
+                model.b("off") -> ModuleOff(context, context.getString(R.string.module_notes))
                 model.b("empty") -> Message(context.getString(R.string.open_app_first), actionStartActivity(openApp(context)))
                 notes.isEmpty() -> Message(context.getString(R.string.no_notes))
                 else -> LazyColumn(GlanceModifier.fillMaxWidth()) {

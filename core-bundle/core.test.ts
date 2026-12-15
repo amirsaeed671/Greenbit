@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Entry, Habit, Label, Note, Project, Task } from '../src/core/types';
 import { summarize } from '../src/core/analytics';
 import { addDays } from '../src/core/dates';
-import { call, completeTask, goalsModel, habitsModel, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
+import { call, completeTask, goalsModel, habitsModel, modules, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
 
 const TODAY = '2026-12-09'; // a Wednesday
 let seq = 0;
@@ -307,5 +307,12 @@ describe('goals model', () => {
     const m = goalsModel(state({ tasks }), TODAY);
     expect(m.goals.daily).toBe(5);
     expect(m.today.met).toBe(false);
+  });
+});
+
+describe('modules', () => {
+  it('reports which parts of the app are on, all of them by default', () => {
+    expect(modules(state({}))).toEqual({ tasks: true, notes: true, habits: true });
+    expect(modules(state({}, { modules: { notes: false } }))).toEqual({ tasks: true, notes: false, habits: true });
   });
 });

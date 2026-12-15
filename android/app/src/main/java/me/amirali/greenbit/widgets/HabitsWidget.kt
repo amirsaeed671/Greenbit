@@ -68,6 +68,7 @@ class HabitsWidget : GlanceAppWidget() {
             val habits = (model?.get("habits") as? JsonArray).orEmpty().map { it.jsonObject }
             when {
                 model == null -> Message(context.getString(R.string.loading))
+                model.b("off") -> ModuleOff(context, context.getString(R.string.module_habits))
                 model.b("empty") -> Message(context.getString(R.string.open_app_first), actionStartActivity(openApp(context)))
                 habits.isEmpty() -> Message(context.getString(R.string.no_habits), actionStartActivity(openApp(context, "/habits")))
                 else -> LazyColumn(GlanceModifier.fillMaxWidth()) {

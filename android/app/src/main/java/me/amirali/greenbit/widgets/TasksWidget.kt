@@ -82,12 +82,13 @@ class TasksWidget : GlanceAppWidget() {
                     }
                 },
                 actions = {
-                    IconButton("＋", context.getString(R.string.add_task), actionStartActivity(popup(context, QuickAddActivity::class.java, appWidgetId).putExtra(QuickAddActivity.EXTRA_DATE, defaultDate(model))), filled = true)
+                    if (model?.b("off") != true) IconButton("＋", context.getString(R.string.add_task), actionStartActivity(popup(context, QuickAddActivity::class.java, appWidgetId).putExtra(QuickAddActivity.EXTRA_DATE, defaultDate(model))), filled = true)
                 },
                 context = context,
             )
             when {
                 model == null -> Message(context.getString(R.string.loading))
+                model.b("off") -> ModuleOff(context, context.getString(R.string.module_tasks))
                 model.b("empty") -> Message(context.getString(R.string.open_app_first), actionStartActivity(openApp(context)))
                 else -> TaskList(context, model)
             }
@@ -194,7 +195,8 @@ class TasksWidget : GlanceAppWidget() {
                 Image(ImageProvider(R.drawable.task_check_fill), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(color))
                 Image(ImageProvider(R.drawable.task_check_mark), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(ColorProvider(androidx.compose.ui.graphics.Color.White)))
             } else {
-                if (priority in 1..3) Image(ImageProvider(R.drawable.task_check_fill), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(Palette.priorityWash(priority)))
+                val wash = when (priority) { 1 -> R.drawable.task_check_wash_p1; 2 -> R.drawable.task_check_wash_p2; 3 -> R.drawable.task_check_wash_p3; else -> null }
+                if (wash != null) Image(ImageProvider(wash), null, GlanceModifier.size(22.dp))
                 Image(ImageProvider(R.drawable.task_check_ring), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(color))
             }
         }

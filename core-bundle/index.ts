@@ -18,6 +18,7 @@ import { plantState } from '../src/core/plant';
 import { parseQuickAdd } from '../src/core/quickadd';
 import { allReminders } from '../src/core/reminders';
 import { SYNCED } from '../src/core/synced';
+import { modulesOf, type Modules } from '../src/core/modules';
 import { goalsSummary, type GoalsSummary } from '../src/core/taskGoals';
 import { compareTasks, completionPatch, describeRecurrence, isOpen, isOverdue, reminderTime } from '../src/core/tasks';
 import type { Entry, Habit, Label, Note, Priority, Project, Settings, Task, WeekStart } from '../src/core/types';
@@ -396,6 +397,11 @@ export function insightsModel(state: CoreState, today: string, days = 30, heatDa
   };
 }
 
+/** Which of tasks, notes and habits are on; a widget for one that's off says so instead. */
+export function modules(state: CoreState): Modules {
+  return modulesOf(settingsOf(state));
+}
+
 /* ------------------------------- goals widget ------------------------------- */
 
 /** The Goals page in brief: today's and this week's progress against the task goals, and the streaks. */
@@ -520,6 +526,7 @@ export const api = {
   habitsModel,
   insightsModel,
   goalsModel,
+  modules,
   mostUsedAmount,
   notesModel,
   quickNote,

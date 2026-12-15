@@ -31,40 +31,44 @@ object Widgets {
         val today = Time.today()
         val now = Time.nowTime()
         val empty = db.isEmpty()
-        suspend fun store(cls: Class<out GlanceAppWidget>, widget: GlanceAppWidget, model: suspend (Preferences) -> JsonObject) {
+        val on = CoreEngine.callObject(context, "modules", state)
+        val OFF = JsonObject(mapOf("off" to JsonPrimitive(true)))
+        /** Caches each widget's model; a widget whose part of the app is turned off gets just `off`. */
+        suspend fun store(cls: Class<out GlanceAppWidget>, widget: GlanceAppWidget, module: String, model: suspend (Preferences) -> JsonObject) {
+            val enabled = on.b(module)
             for (id in ids(context, cls)) {
                 updateAppWidgetState(context, id) { p ->
-                    val m = model(p)
+                    val m = if (enabled) model(p) else OFF
                     p[WidgetKeys.MODEL] = JsonObject(m + ("empty" to JsonPrimitive(empty))).toString()
                 }
                 widget.update(context, id)
             }
         }
-        store(TasksWidget::class.java, TasksWidget()) { p ->
+        store(TasksWidget::class.java, TasksWidget(), "tasks") { p ->
             val filter = p.json(WidgetKeys.FILTER) ?: TODAY
             CoreEngine.callObject(context, "tasksModel", state, filter, today, now)
         }
         val habitIds = ids(context, HabitsWidget::class.java) + ids(context, HabitWidget::class.java)
         if (habitIds.isNotEmpty()) {
-            val habits = CoreEngine.call(context, "habitsModel", state, today).jsonArray
+            val habits = if (on.b("habits")) CoreEngine.call(context, "habitsModel", state, today).jsonArray else JsonArray(emptyList())
             val all = JsonObject(mapOf("habits" to habits))
-            store(HabitsWidget::class.java, HabitsWidget()) { all }
-            store(HabitWidget::class.java, HabitWidget()) { p ->
+            store(HabitsWidget::class.java, HabitsWidget(), "habits") { all }
+            store(HabitWidget::class.java, HabitWidget(), "habits") { p ->
                 val id = p[WidgetKeys.HABIT]
                 JsonObject(mapOf("habit" to (habits.firstOrNull { it.jsonObject.s("id") == id } ?: kotlinx.serialization.json.JsonNull), "chosen" to JsonPrimitive(id != null)))
             }
         }
         if (ids(context, NotesWidget::class.java).isNotEmpty()) {
-            val notes = JsonObject(mapOf("notes" to CoreEngine.call(context, "notesModel", state, 30)))
-            store(NotesWidget::class.java, NotesWidget()) { notes }
+            val notes = if (on.b("notes")) JsonObject(mapOf("notes" to CoreEngine.call(context, "notesModel", state, 30))) else OFF
+            store(NotesWidget::class.java, NotesWidget(), "notes") { notes }
         }
         if (ids(context, InsightsWidget::class.java).isNotEmpty()) {
-            val insights = CoreEngine.callObject(context, "insightsModel", state, today, 30, 28)
-            store(InsightsWidget::class.java, InsightsWidget()) { insights }
+            val insights = if (on.b("habits")) CoreEngine.callObject(context, "insightsModel", state, today, 30, 28) else OFF
+            store(InsightsWidget::class.java, InsightsWidget(), "habits") { insights }
         }
         if (ids(context, GoalsWidget::class.java).isNotEmpty()) {
-            val goals = CoreEngine.callObject(context, "goalsModel", state, today)
-            store(GoalsWidget::class.java, GoalsWidget()) { goals }
+            val goals = if (on.b("tasks")) CoreEngine.callObject(context, "goalsModel", state, today) else OFF
+            store(GoalsWidget::class.java, GoalsWidget(), "tasks") { goals }
         }
         SystemReceiver.scheduleMidnight(context)
     }
