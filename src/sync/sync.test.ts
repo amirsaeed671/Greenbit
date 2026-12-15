@@ -13,7 +13,10 @@ describe('sync crypto', () => {
     const words = seedToWords(seed);
     expect(words).toHaveLength(24);
     expect(wordsToSeed(words.join('  ').toUpperCase())).toEqual(seed);
-    const bad = [...words];
+    // The checksum is only 8 bits, so 1 in 256 one-word swaps still passes: check the typo on a
+    // fixed seed, not a random one, so the test can't flake.
+    const fixed = seedToWords(new Uint8Array(32).map((_, i) => i * 7));
+    const bad = [...fixed];
     bad[3] = bad[3] === 'abandon' ? 'ability' : 'abandon';
     expect(() => wordsToSeed(bad.join(' '))).toThrow();
   });
