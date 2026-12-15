@@ -64,13 +64,21 @@ data class SyncLine(val on: Boolean, val running: Boolean, val last: Long?, val 
     fun text(context: Context): String = when {
         !on -> context.getString(R.string.sync_off)
         running -> context.getString(R.string.syncing)
-        error != null -> context.getString(R.string.sync_problem)
+        error != null -> context.getString(R.string.sync_problem_detail, error.trimEnd('.'))
         last != null -> context.getString(R.string.synced_ago, DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().lowercase())
         else -> context.getString(R.string.not_synced_yet)
     }
 
     companion object {
-        fun from(o: JsonObject?) = SyncLine(o?.b("on") == true, o?.b("running") == true, (o?.get("last") as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull, o?.s("error"))
+        /** A sync shows as running for at most this long, even if it never reported back (process killed). */
+        const val RUNNING_MAX_MS = 120_000L
+
+        fun from(o: JsonObject?): SyncLine {
+            val since = (o?.get("since") as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull
+            // Checked when the widget is drawn, not when the line was stored, so a stuck spinner clears itself.
+            val running = since != null && System.currentTimeMillis() - since in 0 until RUNNING_MAX_MS
+            return SyncLine(o?.b("on") == true, running, (o?.get("last") as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull, o?.s("error"))
+        }
     }
 }
 
