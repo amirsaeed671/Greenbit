@@ -240,13 +240,16 @@ describe('notes model', () => {
   });
   it('previews are plain text', () => {
     const md = '# Plan\n\n- [ ] **Buy** _milk_\n- [x] ~~eggs~~\n1. call [Sam](https://x.y)\n\n> quote `code`\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nlet x = 1;\n```';
-    expect(plainText(md)).toBe('Plan\nBuy milk\neggs\ncall Sam\nquote code\n a b \n 1 2 \nlet x = 1;');
+    expect(plainText(md)).toBe('Plan\nBuy milk\neggs\ncall Sam\nquote code\n a b\n 1 2\nlet x = 1;');
   });
-  it('quick notes keep plain text as typed', () => {
-    const q = quickNote(' Groceries ', 'milk\n- not a list\n# not a heading', '2026-12-09T10:00:00Z');
+  it('quick notes are Markdown, with line breaks kept between plain lines', () => {
+    const q = quickNote(' Groceries ', '# Plan\r\nmilk\neggs\n- bread\n- jam\n\n> later\n```\na\nb\n```', '2026-12-09T10:00:00Z');
     expect(q.title).toBe('Groceries');
-    expect(q.body).toBe('milk  \n\\- not a list  \n\\# not a heading');
-    expect(plainText(q.body)).toContain('not a list');
+    expect(q.body).toBe('# Plan\nmilk  \neggs\n- bread\n- jam\n\n> later\n```\na\nb\n```');
+    expect(plainText(q.body)).toBe('Plan\nmilk\neggs\nbread\njam\nlater\na\nb');
+  });
+  it('previews drop Markdown escapes', () => {
+    expect(plainText('\\# gellix d  \n\\- fjdnd')).toBe('# gellix d\n- fjdnd');
   });
 });
 

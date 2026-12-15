@@ -104,7 +104,7 @@
     <string name="note_optional">Note (optional)</string>
     <string name="log">Log</string>
     <string name="title">Title</string>
-    <string name="note_hint">Write something…</string>
+    <string name="note_hint">Write something… Markdown works, e.g. # Heading or - item</string>
 
     <!-- Sample content in the widget picker's previews. -->
     <string name="preview_today">Today  ▾  3</string>
