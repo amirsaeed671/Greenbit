@@ -156,18 +156,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav .tab svg { width: 24px; height: 24px; }
 .nav .tab.active { color: var(--brand); }
 
-.drawer-backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(10, 20, 14, 0.45); }
-.drawer {
-  position: absolute; inset: 0 auto 0 0; width: min(320px, 86vw); background: var(--surface);
-  display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
-  padding: calc(14px + var(--sa-top)) 12px calc(14px + var(--sa-bottom));
+.browse-head { margin-bottom: 0; flex-wrap: nowrap; }
+.browse-head .icon-btn { margin-right: -8px; color: var(--text-2); }
+/* Phone settings: full screen, above the bottom bar and the add button, below sheets (z 40). */
+.settings-panel {
+  position: fixed; inset: 0; z-index: 35; background: var(--bg); display: flex; flex-direction: column;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.18);
 }
-.drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 10px 6px; }
-.drawer-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.drawer-brand span { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--brand-strong); }
-.drawer-links { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; overscroll-behavior: contain; }
-.drawer-credit { text-align: left; padding: 12px 10px 0; }
-@media (min-width: 860px) { .drawer-backdrop { display: none; } }
+.settings-panel-head {
+  display: flex; align-items: center; gap: 6px; padding: calc(8px + var(--sa-top)) 12px 8px 6px;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.settings-panel-head h1 { margin: 0; font-size: 1.25rem; }
+.settings-panel-body {
+  flex: 1; overflow-y: auto; overscroll-behavior: contain;
+  padding: 16px 16px calc(24px + var(--sa-bottom)); display: flex; flex-direction: column; gap: 16px;
+}
 
 .side-link {
   display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px;

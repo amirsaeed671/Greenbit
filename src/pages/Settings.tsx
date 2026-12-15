@@ -89,7 +89,8 @@ function EraseAllSheet({ open, summary, onClose }: { open: boolean; summary: str
   );
 }
 
-export default function Settings() {
+/** `embedded`: shown inside the phone Browse screen's settings panel, which has its own heading. */
+export default function Settings({ embedded = false }: { embedded?: boolean }) {
   const { hash } = useLocation();
   const [erasing, setErasing] = useState(false);
   const quoteHidden = useQuoteHidden();
@@ -143,7 +144,7 @@ export default function Settings() {
 
   return (
     <div className="page stack">
-      <h1>Settings</h1>
+      {!embedded && <h1>Settings</h1>}
 
       <section className="card stack">
         <h2>Preferences</h2>
