@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo as the web app draws it (src/components/Logo.tsx, LogoMark): rounded square, sprout and bit. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:pathData="M116,0 h280 a116,116 0 0 1 116,116 v280 a116,116 0 0 1 -116,116 h-280 a116,116 0 0 1 -116,-116 v-280 a116,116 0 0 1 116,-116 z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="512" android:endY="512">
+                <item android:offset="0" android:color="#FF3BA368" />
+                <item android:offset="1" android:color="#FF1C5E3D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M256,384 C256,330 254,290 262,236" android:strokeColor="#FFFFFFFF" android:strokeWidth="22" android:strokeLineCap="round" />
+    <path android:pathData="M252,300 C200,304 142,276 124,206 C190,196 240,226 252,300 Z" android:fillColor="#FFF2FAF4" />
+    <path android:pathData="M262,240 C268,170 318,112 402,108 C404,190 348,240 262,240 Z" android:fillColor="#FFF2FAF4" />
+    <path android:pathData="M246,292 C214,270 182,246 150,214" android:strokeColor="#3BA368" android:strokeAlpha="0.55" android:strokeWidth="7" android:strokeLineCap="round" />
+    <path android:pathData="M270,232 C310,204 344,170 380,130" android:strokeColor="#3BA368" android:strokeAlpha="0.55" android:strokeWidth="7" android:strokeLineCap="round" />
+    <path android:pathData="M236,372 h40 a16,16 0 0 1 16,16 v40 a16,16 0 0 1 -16,16 h-40 a16,16 0 0 1 -16,-16 v-40 a16,16 0 0 1 16,-16 z" android:fillColor="#F4BE4F" />
+</vector>

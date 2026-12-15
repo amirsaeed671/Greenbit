@@ -12,6 +12,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
@@ -120,13 +126,34 @@ fun SyncButton(context: Context, sync: SyncLine) {
     else IconButton("⟳", context.getString(R.string.sync_now), actionRunCallback<SyncNowAction>())
 }
 
+/** The app's logo; tapping it opens Greenbit. */
+@Composable
+fun AppLogo(context: Context) {
+    Image(
+        ImageProvider(R.drawable.widget_logo),
+        context.getString(R.string.open_app),
+        GlanceModifier.size(28.dp).clickable(actionStartActivity(openApp(context))),
+    )
+}
+
+/** Logo, title (with the sync line under it) and the widget's buttons. */
 @Composable
 fun Header(title: @Composable () -> Unit, actions: @Composable () -> Unit, sync: SyncLine, context: Context) {
-    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(GlanceModifier.defaultWeight()) { title() }
+    Row(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppLogo(context)
+        Spacer(GlanceModifier.width(10.dp))
+        Column(GlanceModifier.defaultWeight()) {
+            title()
+            Text(sync.text(context), style = muted, maxLines = 1)
+        }
         actions()
     }
-    Text(sync.text(context), style = muted, maxLines = 1, modifier = GlanceModifier.padding(top = 2.dp, bottom = 6.dp))
+}
+
+/** A hairline between rows. */
+@Composable
+fun Divider() {
+    Box(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.outline)) {}
 }
 
 @Composable

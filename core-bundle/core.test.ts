@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Entry, Habit, Note, Project, Task } from '../src/core/types';
+import type { Entry, Habit, Label, Note, Project, Task } from '../src/core/types';
 import { summarize } from '../src/core/analytics';
 import { addDays } from '../src/core/dates';
 import { call, completeTask, habitsModel, insightsModel, mostUsedAmount, notesModel, plainText, quickAdd, quickNote, reminderTimes, reopenTask, tasksModel, type CoreState } from './index';
@@ -44,6 +44,22 @@ describe('tasks model', () => {
     expect(nine.overdue).toBe(true); // 9am has passed at noon
     expect(m.sections[1].rows[1]).toMatchObject({ projectName: 'Home', projectColor: '#3b7ddd', overdue: false });
     expect(m.sections[0].rows[0]).toMatchObject({ due: 'Dec 7', dueTone: 'overdue' });
+  });
+
+  it('rows carry label names and whether there is a description', () => {
+    const labels: Label[] = [
+      { id: 'l1', name: 'errands', color: 'red', hlc: '1' },
+      { id: 'l2', name: 'gone', color: 'red', hlc: '1', deletedAt: '2026-12-01T00:00:00Z' },
+    ];
+    const t = [
+      task({ title: 'with', dueDate: TODAY, labels: ['l1', 'l2', 'missing'], description: 'Bring the list' }),
+      task({ title: 'without', dueDate: TODAY, description: '  ' }),
+    ];
+    const rows = tasksModel(state({ tasks: t, labels }), { kind: 'today' }, TODAY).sections.flatMap((x) => x.rows);
+    expect(rows.map((r) => [r.title, r.labels, r.hasDescription])).toEqual([
+      ['with', ['errands'], true],
+      ['without', [], false],
+    ]);
   });
 
   it('Upcoming: same range and order as the Upcoming page, empty days dropped', () => {

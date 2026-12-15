@@ -19,7 +19,7 @@ import { parseQuickAdd } from '../src/core/quickadd';
 import { allReminders } from '../src/core/reminders';
 import { SYNCED } from '../src/core/synced';
 import { compareTasks, completionPatch, describeRecurrence, isOpen, isOverdue, reminderTime } from '../src/core/tasks';
-import type { Entry, Habit, Note, Priority, Project, Settings, Task, WeekStart } from '../src/core/types';
+import type { Entry, Habit, Label, Note, Priority, Project, Settings, Task, WeekStart } from '../src/core/types';
 import { DEFAULT_SETTINGS } from '../src/core/types';
 import { tierForVolume, volumeForPeriod } from '../src/core/volume';
 import { mergeStates, type SyncState } from '../src/sync/merge';
@@ -62,6 +62,10 @@ export interface TaskRow {
   projectId?: string;
   projectName?: string;
   projectColor?: string; // hex
+  /** Label names, in the task's order (deleted labels left out). */
+  labels: string[];
+  /** Whether the task has a description (the widget shows a small notes icon). */
+  hasDescription: boolean;
   completed: boolean;
   /** In the Completed list: whether the checkbox can reopen it (not for a series still running). */
   canReopen: boolean;
@@ -95,6 +99,7 @@ export function tasksModel(state: CoreState, filter: TaskFilter, today: string, 
   const tasks = live<Task>(state.tables.tasks);
   const projects = live<Project>(state.tables.projects).filter((p) => !p.archivedAt);
   const projectsById = new Map(projects.map((p) => [p.id, p]));
+  const labelsById = new Map(live<Label>(state.tables.labels).map((l) => [l.id, l.name]));
   const row = (t: Task, showDue = true): TaskRow => {
     const p = t.projectId ? projectsById.get(t.projectId) : undefined;
     const d = t.dueDate && showDue ? dueLabel(t.dueDate, today, t.dueTime) : null;
@@ -112,6 +117,8 @@ export function tasksModel(state: CoreState, filter: TaskFilter, today: string, 
       projectId: p?.id,
       projectName: p?.name,
       projectColor: p ? colorHex(p.color) : undefined,
+      labels: (t.labels ?? []).map((id) => labelsById.get(id)).filter((n): n is string => !!n),
+      hasDescription: !!t.description?.trim(),
       completed: done || (filter.kind === 'completed' && !!completedOn),
       canReopen: done,
       completedOn: filter.kind === 'completed' ? completedOn : undefined,
