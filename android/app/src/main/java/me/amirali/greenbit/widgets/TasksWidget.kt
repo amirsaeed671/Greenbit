@@ -116,7 +116,7 @@ class TasksWidget : GlanceAppWidget() {
         val showHeaders = items.count { it.header != null } > 1
         LazyColumn(GlanceModifier.fillMaxWidth()) {
             items(items.filter { showHeaders || it.row != null }, itemId = { it.key }) { item ->
-                if (item.header != null) Text(item.header, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(top = 6.dp, bottom = 2.dp))
+                if (item.header != null) Text(item.header, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(top = 10.dp, bottom = 2.dp))
                 else TaskRow(context, item.row!!)
             }
         }
@@ -126,38 +126,65 @@ class TasksWidget : GlanceAppWidget() {
         val key: Long get() = (header?.let { "h:$it" } ?: "t:${row!!.s("id")}").hashCode().toLong()
     }
 
+    /**
+     * One task, laid out like the big task apps' widgets: the check beside the title, a line under
+     * it with the due date, labels and (on the right) the project, and a hairline below the row.
+     */
     @Composable
     private fun TaskRow(context: Context, row: JsonObject) {
         val id = row.s("id") ?: return
         val done = row.b("completed")
         val priority = row.d("priority").toInt()
-        // Top-aligned like the app's task list: the check sits beside the title's first line, so
-        // it stays put when the title wraps or a due date / project line follows.
-        Row(GlanceModifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
-            val toggle = if (done && !row.b("canReopen")) null else actionRunCallback<ToggleTaskAction>(actionParametersOf(ToggleTaskAction.ID to id, ToggleTaskAction.DONE to !done))
-            Box(
-                GlanceModifier.padding(end = 10.dp).let { if (toggle != null) it.clickable(toggle) else it }
-                    .semantics { contentDescription = context.getString(if (done) R.string.reopen else R.string.complete) },
-            ) { TaskCheck(done, priority) }
-            Column(
-                GlanceModifier.defaultWeight().clickable(actionStartActivity(Intent(context, TaskActivity::class.java).putExtra(TaskActivity.EXTRA_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))),
-            ) {
-                Text(
-                    row.s("title") ?: "",
-                    style = TextStyle(color = if (done) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface, fontSize = 14.sp, textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None),
-                    maxLines = 2,
-                    // 14sp text is ~19dp tall: 1.5dp down centres its first line on the 22dp check.
-                    modifier = GlanceModifier.padding(top = 1.5.dp),
-                )
-                val meta = listOfNotNull(
-                    row.s("due")?.takeIf { it.isNotEmpty() }?.let { if (row.b("recurring")) "$it ↻" else it },
-                    row.s("projectName")?.let { "# $it" },
-                ).joinToString("  ·  ")
-                if (meta.isNotEmpty()) Text(
-                    meta,
-                    style = TextStyle(color = when (row.s("dueTone")) { "overdue" -> Palette.overdue; "today" -> Palette.today; else -> GlanceTheme.colors.onSurfaceVariant }, fontSize = 12.sp),
-                    maxLines = 1,
-                )
+        val open = actionStartActivity(Intent(context, TaskActivity::class.java).putExtra(TaskActivity.EXTRA_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        Column(GlanceModifier.fillMaxWidth()) {
+            // Top-aligned: the check sits beside the title's first line, so it stays put when the title wraps.
+            Row(GlanceModifier.fillMaxWidth().padding(top = 11.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
+                val toggle = if (done && !row.b("canReopen")) null else actionRunCallback<ToggleTaskAction>(actionParametersOf(ToggleTaskAction.ID to id, ToggleTaskAction.DONE to !done))
+                Box(
+                    GlanceModifier.padding(start = 2.dp, end = 12.dp).let { if (toggle != null) it.clickable(toggle) else it }
+                        .semantics { contentDescription = context.getString(if (done) R.string.reopen else R.string.complete) },
+                ) { TaskCheck(done, priority) }
+                Column(GlanceModifier.defaultWeight().clickable(open)) {
+                    Text(
+                        row.s("title") ?: "",
+                        style = TextStyle(color = if (done) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface, fontSize = 15.sp, textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None),
+                        maxLines = 2,
+                        // 15sp text is ~20dp tall: 1dp down centres its first line on the 22dp check.
+                        modifier = GlanceModifier.padding(top = 1.dp),
+                    )
+                    MetaLine(row)
+                }
+            }
+            Divider()
+        }
+    }
+
+    /** Due date, description icon and labels on the left; the project on the right. Nothing when there's none. */
+    @Composable
+    private fun MetaLine(row: JsonObject) {
+        val due = row.s("due")?.takeIf { it.isNotEmpty() }?.let { if (row.b("recurring")) "$it ↻" else it }
+        val labels = (row["labels"] as? JsonArray).orEmpty().mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+        val project = row.s("projectName")
+        val described = row.b("hasDescription")
+        if (due == null && labels.isEmpty() && project == null && !described) return
+        val small = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp)
+        Row(GlanceModifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                if (due != null) {
+                    Text(due, style = TextStyle(color = when (row.s("dueTone")) { "overdue" -> Palette.overdue; "today" -> Palette.today; else -> GlanceTheme.colors.onSurfaceVariant }, fontSize = 12.sp), maxLines = 1)
+                    Spacer(GlanceModifier.width(8.dp))
+                }
+                if (described) {
+                    Image(ImageProvider(R.drawable.widget_description), null, GlanceModifier.size(14.dp), colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant))
+                    Spacer(GlanceModifier.width(8.dp))
+                }
+                if (labels.isNotEmpty()) Text(labels.joinToString("  ") { "@$it" }, style = small, maxLines = 1)
+            }
+            if (project != null) {
+                Spacer(GlanceModifier.width(8.dp))
+                Text(project, style = small, maxLines = 1)
+                val color = Palette.hex(row.s("projectColor"))
+                Text("  #", style = TextStyle(color = color?.let { ColorProvider(it) } ?: GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
     }

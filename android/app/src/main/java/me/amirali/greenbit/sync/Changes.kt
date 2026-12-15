@@ -32,10 +32,14 @@ object Changes {
     /** The app pushed its own changes; several pushes in a row are refreshed once. */
     fun afterAppPush(context: Context) = refreshSoon(context, 400)
 
-    /** Native sync finished (records may have arrived from other devices). */
-    fun afterSync(context: Context, applied: Int) {
+    /**
+     * Native sync finished (records may have arrived from other devices). Runs to the end in the
+     * caller (the sync worker), so the widgets are updated before the work, and maybe the process, ends.
+     */
+    suspend fun afterSync(context: Context, applied: Int) {
         if (applied > 0) GreenbitPlugin.notifyMirrorChanged()
-        refreshSoon(context, 0)
+        synchronized(this) { pending?.cancel() }
+        refreshNow(context)
     }
 
     @Synchronized
@@ -51,7 +55,11 @@ object Changes {
     /** Rebuild every widget's model and reschedule reminders from one snapshot of the mirror. */
     suspend fun refreshNow(context: Context) = refreshing.withLock {
         val state = MirrorDb.get(context).snapshot()
-        runCatching { Widgets.rebuild(context, state) }.onFailure { Log.w(TAG, "widget refresh failed", it) }
+        runCatching { Widgets.rebuild(context, state) }.onFailure {
+            Log.w(TAG, "widget refresh failed", it)
+            // Models couldn't be rebuilt, but the sync line (spinner, "Synced …") must still update.
+            runCatching { Widgets.redraw(context) }
+        }
         runCatching { Reminders.reschedule(context, state) }.onFailure { Log.w(TAG, "reminder scheduling failed", it) }
     }
 }

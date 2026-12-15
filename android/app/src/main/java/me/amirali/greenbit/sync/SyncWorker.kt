@@ -18,8 +18,14 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import me.amirali.greenbit.AppState
 import me.amirali.greenbit.R
 import me.amirali.greenbit.mirror.MirrorDb
@@ -39,28 +45,42 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val db = MirrorDb.get(ctx)
         val config = SeedStore.load(ctx)
         if (config == null) {
-            // Sync is off: ⟳ just refreshes the widgets from the mirror.
+            // Sync is off (or the stored code can't be read): ⟳ just refreshes the widgets from the mirror.
             Changes.refreshNow(ctx)
             return Result.success()
         }
         db.setMeta(NativeSync.RUNNING, System.currentTimeMillis().toString())
-        Widgets.redraw(ctx)
+        runCatching { Widgets.redraw(ctx) }
         var applied = 0
-        return try {
-            val outcome = withContext(Dispatchers.IO) { NativeSync.run(ctx, config) }
+        try {
+            // Bounded, and interruptible: a stalled network call or JS engine can't leave the worker
+            // (and the widgets' "Syncing…") hanging until Android kills the process.
+            val outcome = withTimeout(TIMEOUT_MS) { runInterruptible(Dispatchers.IO) { NativeSync.run(ctx, config) } }
             if (outcome is SyncOutcome.Synced) applied = outcome.applied
             db.setMeta(NativeSync.LAST, System.currentTimeMillis().toString())
             db.setMeta(NativeSync.ERROR, null)
-            Result.success()
+            Log.i(TAG, "synced: $outcome")
+            return Result.success()
+        } catch (e: TimeoutCancellationException) {
+            Log.w(TAG, "sync timed out")
+            db.setMeta(NativeSync.ERROR, applicationContext.getString(R.string.sync_timed_out))
+            return if (runAttemptCount < 3 && !periodic) Result.retry() else Result.success()
+        } catch (e: CancellationException) {
+            // Replaced or stopped by WorkManager: not an error, another run follows.
+            throw e
         } catch (e: SyncFailure) {
+            Log.w(TAG, "sync failed: ${e.message}")
             db.setMeta(NativeSync.ERROR, e.message)
-            if (e.retry && runAttemptCount < 3 && !periodic) Result.retry() else Result.success()
+            return if (e.retry && runAttemptCount < 3 && !periodic) Result.retry() else Result.success()
         } catch (e: Exception) {
-            db.setMeta(NativeSync.ERROR, e.message ?: "Sync failed")
-            Result.success()
+            Log.w(TAG, "sync failed", e)
+            db.setMeta(NativeSync.ERROR, e.message ?: e.javaClass.simpleName)
+            return Result.success()
         } finally {
             db.setMeta(NativeSync.RUNNING, null)
-            Changes.afterSync(ctx, applied)
+            // Finish updating the widgets before the work ends: once it does, Android may freeze or
+            // kill the process, and a refresh left running in the background would never land.
+            withContext(NonCancellable) { Changes.afterSync(ctx, applied) }
         }
     }
 
@@ -80,6 +100,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         const val PERIODIC = "periodic"
         const val CHANNEL = "sync"
+        private const val TAG = "GreenbitSync"
+        private const val TIMEOUT_MS = 90_000L
     }
 }
 
@@ -102,7 +124,9 @@ object SyncScheduler {
             .setConstraints(network)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork("sync-after-edit", ExistingWorkPolicy.REPLACE, req)
+        // APPEND_OR_REPLACE: a sync already running finishes (REPLACE would cancel it mid-upload) and
+        // this one follows; a queued one that hasn't started is replaced, so edits in a row sync once.
+        WorkManager.getInstance(context).enqueueUniqueWork("sync-after-edit", ExistingWorkPolicy.APPEND_OR_REPLACE, req)
     }
 
     /** Every ~30 minutes while sync is on (Android may delay it under Doze). */

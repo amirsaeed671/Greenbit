@@ -32,7 +32,7 @@ object Widgets {
         val db = MirrorDb.get(context)
         return JsonObject(buildMap {
             put("on", JsonPrimitive(SeedStore.has(context)))
-            put("running", JsonPrimitive(db.meta(NativeSync.RUNNING)?.toLongOrNull()?.let { System.currentTimeMillis() - it < 120_000 } == true))
+            db.meta(NativeSync.RUNNING)?.toLongOrNull()?.let { put("since", JsonPrimitive(it)) }
             db.meta(NativeSync.LAST)?.toLongOrNull()?.let { put("last", JsonPrimitive(it)) }
             db.meta(NativeSync.ERROR)?.let { put("error", JsonPrimitive(it)) }
         })

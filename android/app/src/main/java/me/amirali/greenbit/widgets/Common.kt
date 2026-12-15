@@ -12,6 +12,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
@@ -64,13 +70,21 @@ data class SyncLine(val on: Boolean, val running: Boolean, val last: Long?, val 
     fun text(context: Context): String = when {
         !on -> context.getString(R.string.sync_off)
         running -> context.getString(R.string.syncing)
-        error != null -> context.getString(R.string.sync_problem)
+        error != null -> context.getString(R.string.sync_problem_detail, error.trimEnd('.'))
         last != null -> context.getString(R.string.synced_ago, DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().lowercase())
         else -> context.getString(R.string.not_synced_yet)
     }
 
     companion object {
-        fun from(o: JsonObject?) = SyncLine(o?.b("on") == true, o?.b("running") == true, (o?.get("last") as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull, o?.s("error"))
+        /** A sync shows as running for at most this long, even if it never reported back (process killed). */
+        const val RUNNING_MAX_MS = 120_000L
+
+        fun from(o: JsonObject?): SyncLine {
+            val since = (o?.get("since") as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull
+            // Checked when the widget is drawn, not when the line was stored, so a stuck spinner clears itself.
+            val running = since != null && System.currentTimeMillis() - since in 0 until RUNNING_MAX_MS
+            return SyncLine(o?.b("on") == true, running, (o?.get("last") as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull, o?.s("error"))
+        }
     }
 }
 
@@ -112,13 +126,34 @@ fun SyncButton(context: Context, sync: SyncLine) {
     else IconButton("⟳", context.getString(R.string.sync_now), actionRunCallback<SyncNowAction>())
 }
 
+/** The app's logo; tapping it opens Greenbit. */
+@Composable
+fun AppLogo(context: Context) {
+    Image(
+        ImageProvider(R.drawable.widget_logo),
+        context.getString(R.string.open_app),
+        GlanceModifier.size(28.dp).clickable(actionStartActivity(openApp(context))),
+    )
+}
+
+/** Logo, title (with the sync line under it) and the widget's buttons. */
 @Composable
 fun Header(title: @Composable () -> Unit, actions: @Composable () -> Unit, sync: SyncLine, context: Context) {
-    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(GlanceModifier.defaultWeight()) { title() }
+    Row(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppLogo(context)
+        Spacer(GlanceModifier.width(10.dp))
+        Column(GlanceModifier.defaultWeight()) {
+            title()
+            Text(sync.text(context), style = muted, maxLines = 1)
+        }
         actions()
     }
-    Text(sync.text(context), style = muted, maxLines = 1, modifier = GlanceModifier.padding(top = 2.dp, bottom = 6.dp))
+}
+
+/** A hairline between rows. */
+@Composable
+fun Divider() {
+    Box(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.outline)) {}
 }
 
 @Composable

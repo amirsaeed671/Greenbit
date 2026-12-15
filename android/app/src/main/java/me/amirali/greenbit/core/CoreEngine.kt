@@ -14,6 +14,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -99,8 +100,11 @@ object CoreEngine {
     private val mutex = Mutex()
     private var engine: JsEngine? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val closer = Runnable { closeNow() }
+    // Closes only if no call holds the engine; a call in progress re-arms the closer when it ends.
+    private val closer = Runnable { if (mutex.tryLock()) try { closeNow() } finally { mutex.unlock() } }
     private const val KEEP_WARM_MS = 60_000L
+    private const val START_TIMEOUT_MS = 20_000L
+    private const val CALL_TIMEOUT_MS = 30_000L
 
     /** Which engine is in use, for diagnostics: "sandbox", "webview" or "none". */
     @Volatile var kind = "none"
@@ -111,9 +115,11 @@ object CoreEngine {
         val raw = mutex.withLock {
             handler.removeCallbacks(closer)
             try {
-                val e = engine ?: start(context).also { engine = it }
+                val e = engine ?: (withTimeoutOrNull(START_TIMEOUT_MS) { start(context) } ?: throw CoreException("core.js didn't start")).also { engine = it }
                 // The arguments travel as one JSON string literal, parsed inside the engine.
-                e.eval("GreenbitCore.call(${JsonPrimitive(name)}, ${JsonPrimitive(argsJson)})")
+                // Bounded: a stalled engine must not hold the lock (and every widget refresh) forever.
+                withTimeoutOrNull(CALL_TIMEOUT_MS) { e.eval("GreenbitCore.call(${JsonPrimitive(name)}, ${JsonPrimitive(argsJson)})") }
+                    ?: throw CoreException("core.js didn't answer ($name)")
             } catch (t: Throwable) {
                 closeNow()
                 throw t
