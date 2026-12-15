@@ -82,12 +82,13 @@ class TasksWidget : GlanceAppWidget() {
                     }
                 },
                 actions = {
-                    IconButton("＋", context.getString(R.string.add_task), actionStartActivity(popup(context, QuickAddActivity::class.java, appWidgetId).putExtra(QuickAddActivity.EXTRA_DATE, defaultDate(model))), filled = true)
+                    if (model?.b("off") != true) IconButton("＋", context.getString(R.string.add_task), actionStartActivity(popup(context, QuickAddActivity::class.java, appWidgetId).putExtra(QuickAddActivity.EXTRA_DATE, defaultDate(model))), filled = true)
                 },
                 context = context,
             )
             when {
                 model == null -> Message(context.getString(R.string.loading))
+                model.b("off") -> ModuleOff(context, context.getString(R.string.module_tasks))
                 model.b("empty") -> Message(context.getString(R.string.open_app_first), actionStartActivity(openApp(context)))
                 else -> TaskList(context, model)
             }
