@@ -1,9 +1,12 @@
 import { vercelBlobStore } from '../server/blobStore.js';
+import { migratingStore } from '../server/migratingStore.js';
 import { handle } from '../server/relay.js';
 import { supabaseStoreFromEnv } from '../server/supabaseStore.js';
 
-// Supabase when SUPABASE_URL and SUPABASE_SECRET_KEY are set, else the Vercel Blob store.
-const store = supabaseStoreFromEnv() ?? vercelBlobStore;
+// Supabase when SUPABASE_URL and SUPABASE_SECRET_KEY are set, moving chains over from the
+// Vercel Blob store as they're used; otherwise the Blob store alone.
+const supabase = supabaseStoreFromEnv();
+const store = supabase ? migratingStore(supabase, vercelBlobStore) : vercelBlobStore;
 
 // Vercel Function (Node runtime, Web Request/Response handlers).
 export const GET = (req: Request) => handle(req, store);
