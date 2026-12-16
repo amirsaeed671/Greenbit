@@ -7,7 +7,10 @@ import { taskRepo } from '../../db/taskRepo';
 import { useUI } from '../../store/ui';
 import { notificationPermission, requestNotifications } from '../../reminders/scheduler';
 import { dueLabel } from './format';
-import { TimeSelect } from '../TimeSelect';
+import { Popover } from '../ui/Popover';
+import { Select } from '../ui/Select';
+import { SchedulePicker } from './SchedulePicker';
+import { priorityOptions, projectOptions } from './TaskSheet';
 
 export interface QuickAddDefaults {
   projectId?: string;
@@ -85,6 +88,8 @@ export function QuickAdd({ projects, labels, weekStartsOn, defaults = {}, onClos
   const [manualPriority, setManualPriority] = useState<Priority>(4);
   const [manualProject, setManualProject] = useState<string>(defaults.projectId ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
+  const dateChip = useRef<HTMLButtonElement>(null);
+  const [schedOpen, setSchedOpen] = useState(false);
 
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
@@ -182,7 +187,9 @@ export function QuickAdd({ projects, labels, weekStartsOn, defaults = {}, onClos
     }
   };
 
-  const due = dueDate ? dueLabel(dueDate, today) : null;
+  const due = dueDate ? dueLabel(dueDate, today, dueTime) : null;
+  // Typed dates win; the chip edits the manual ones and is locked while the text sets them.
+  const typedSchedule = !!(parsed.dueDate || parsed.dueTime);
 
   return (
     <form
@@ -203,29 +210,44 @@ export function QuickAdd({ projects, labels, weekStartsOn, defaults = {}, onClos
       />
       <textarea className="qa-desc" placeholder="Description" rows={1} value={description} onChange={(e) => setDescription(e.target.value)} aria-label="Description" />
       <div className="qa-chips">
-        <label className={`chip${due ? ' set' : ''}`}>
-          <span aria-hidden="true">📅</span>
+        <button
+          ref={dateChip}
+          type="button"
+          className={`chip${due ? ' set' : ''}`}
+          aria-haspopup="dialog"
+          aria-expanded={schedOpen}
+          disabled={typedSchedule}
+          title={typedSchedule ? 'Set by the text you typed' : undefined}
+          onClick={() => setSchedOpen((o) => !o)}
+        >
+          <svg className="prop-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4" />
+          </svg>
           <span>{due ? due.text : 'Date'}</span>
-          <input type="date" value={dueDate ?? ''} onChange={(e) => setManualDate(e.target.value)} aria-label="Due date" disabled={!!parsed.dueDate} />
-        </label>
-        {dueDate && (
-          <span className={`chip chip-time-wrap${dueTime ? ' set' : ''}`}>
-            <span aria-hidden="true">🕘</span>
-            <TimeSelect label="Due time" value={dueTime} onChange={(v) => setManualTime(v ?? '')} disabled={!!parsed.dueTime} className="compact" />
-          </span>
-        )}
-        <label className={`chip${priority < 4 ? ' set' : ''}`}>
+        </button>
+        <Popover open={schedOpen} onClose={() => setSchedOpen(false)} anchor={dateChip} label="Due date" width={560}>
+          <SchedulePicker
+            value={{ dueDate: manualDate || undefined, dueTime: manualTime || undefined, reminders: [] }}
+            onChange={(p) => {
+              if ('dueDate' in p) setManualDate(p.dueDate ?? '');
+              if ('dueTime' in p) setManualTime(p.dueTime ?? '');
+            }}
+            today={today}
+            weekStartsOn={weekStartsOn}
+            withRepeat={false}
+            withReminders={false}
+            onDone={() => {
+              setSchedOpen(false);
+              inputRef.current?.focus();
+            }}
+          />
+        </Popover>
+        <Select label="Priority" value={priority} options={priorityOptions} onChange={setManualPriority} triggerClass={`chip${priority < 4 ? ' set' : ''}`} disabled={!!parsed.priority}>
           <span className={`flag p${priority}`} aria-hidden="true">
             ⚑
           </span>
-          <select value={priority} onChange={(e) => setManualPriority(Number(e.target.value) as Priority)} aria-label="Priority" disabled={!!parsed.priority}>
-            {[1, 2, 3, 4].map((p) => (
-              <option key={p} value={p}>
-                P{p}
-              </option>
-            ))}
-          </select>
-        </label>
+          <span>P{priority}</span>
+        </Select>
         {parsed.recurrence && <span className="chip set">↻ {describeRecurrence(parsed.recurrence)}</span>}
         {parsed.remindMinutesBefore !== undefined && <span className="chip set">⏰ {parsed.remindMinutesBefore} min before</span>}
         {labelNames.map((l) => (
@@ -242,16 +264,7 @@ export function QuickAdd({ projects, labels, weekStartsOn, defaults = {}, onClos
             {!projects.some((p) => p.name.toLowerCase() === parsed.project!.toLowerCase()) && parsed.project.toLowerCase() !== 'inbox' && ' (new)'}
           </span>
         ) : (
-          <select className="chip" value={manualProject} onChange={(e) => setManualProject(e.target.value)} aria-label="Project">
-            <option value="">📥 Inbox</option>
-            {projects
-              .filter((p) => !p.archivedAt)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  # {p.name}
-                </option>
-              ))}
-          </select>
+          <Select label="Project" value={manualProject} options={projectOptions(projects)} onChange={setManualProject} searchable={projects.length >= 6} />
         )}
         <span className="spacer" />
         {onClose && (
