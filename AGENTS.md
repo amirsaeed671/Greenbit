@@ -36,7 +36,8 @@ src/store/ui.ts  Zustand, UI state only (data comes from Dexie live queries)
 src/pages/, src/components/   React UI; routes in src/App.tsx (react-router 6, lazy pages)
 src/styles/global.css         The only stylesheet: plain CSS, tokens as CSS custom properties on :root (+ dark mode)
 src/data/        Static data: plants, colors, quotes.json (validated by `validate:quotes`)
-server/, api/sync.ts          Sync relay (pure handler + Vercel Blob store; Vercel Function)
+server/, api/sync.ts          Sync relay (pure handler; Supabase Postgres store, else Vercel Blob; Vercel Function)
+supabase/migrations/          The relay's table (relay_chains)
 core-bundle/     esbuild bundle of src/core → core.js, run inside Android in an embedded JS engine
 android/         Capacitor app (Kotlin, Compose, Glance widgets); android/sync-core = Kotlin port of the sync engine
 fixtures/sync-vectors/        Cross-implementation test vectors (web, core.js, Kotlin)
