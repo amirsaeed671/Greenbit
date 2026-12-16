@@ -1,0 +1,6 @@
+Easier scheduling and logging.
+• Tasks show their details as chips; on a big screen they sit in a side column.
+• One picker for date, time, repeat and reminders: type "tomorrow 9am", tap a shortcut or pick from a calendar.
+• Menus and time fields look the same on every device. Type a time like 930 or 9:30pm.
+• Logging a habit starts from your last amount and shows where it gets you.
+• On Today, tap +1 to log a habit, with Undo. Hold for more.
