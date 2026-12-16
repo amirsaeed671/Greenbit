@@ -89,6 +89,7 @@ export function ProjectLinks() {
         <span>Projects</span>
         <button className="icon-mini" aria-label="Add project" onClick={() => setNewProject(true)}>+</button>
       </div>
+      {!projects.some((p) => !p.archivedAt) && <p className="side-empty muted small">No projects yet. Tap + to add one.</p>}
       {projects.filter((p) => !p.archivedAt).map((p) => (
         <NavLink key={p.id} to={`/projects/${p.id}`} className={cls}>
           <i className="dot" style={{ background: colorHex(p.color) }} aria-hidden="true" />
