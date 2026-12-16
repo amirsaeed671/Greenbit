@@ -236,7 +236,7 @@ An Android build for F-Droid is in progress in this repo: the same app through C
 
 ## Deployment
 
-Live at **[greenbit-six.vercel.app](https://greenbit-six.vercel.app)**. The app is deployed on Vercel from this repository on every push. `vercel.json` holds the SPA rewrite and cache headers. The sync relay is a single Vercel Function (`api/sync.ts`). It stores each sync chain as one row in a Supabase Postgres table when `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (the project's secret key, server-side only) are set; create the table with `supabase/migrations/20261216000000_relay_chains.sql`. Without them it falls back to a private Vercel Blob store, through the `BLOB_READ_WRITE_TOKEN` that connecting the store to the project provides. Without sync, the app is purely static: build and serve `dist/`.
+Live at **[greenbit-six.vercel.app](https://greenbit-six.vercel.app)**. The app is deployed on Vercel from this repository on every push. `vercel.json` holds the SPA rewrite and cache headers. The sync relay is a single Vercel Function (`api/sync.ts`). It stores each sync chain as one row in a Supabase Postgres table when `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (the project's secret key, server-side only) are set; create the table with `supabase/migrations/20261216000000_relay_chains.sql`. While both are set, chains still in the old Vercel Blob store are copied into Supabase the first time they're used (`server/migratingStore.ts`), so keep `BLOB_READ_WRITE_TOKEN` until the Blob store is empty. Without the Supabase settings it falls back to a private Vercel Blob store, through the `BLOB_READ_WRITE_TOKEN` that connecting the store to the project provides. Without sync, the app is purely static: build and serve `dist/`.
 
 ## License
 
