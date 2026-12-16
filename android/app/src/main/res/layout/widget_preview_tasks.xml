@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shown in the widget picker (Android 12+): sample content in Greenbit's light colours. -->
+<!-- Shown in the widget picker (Android 12+): sample content in Greenbit's light colours.
+     Widget layouts may only use the views RemoteViews allows (no plain <View>, even for a divider). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
     android:background="@drawable/widget_preview_bg" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
@@ -19,7 +20,7 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_task1_meta" android:textColor="#2A7F52" android:textSize="12sp" android:layout_marginTop="4dp" />
         </LinearLayout>
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E2DBCD" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="#E2DBCD" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="11dp" android:paddingBottom="10dp">
         <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_marginStart="2dp" android:layout_marginEnd="12dp" android:src="@drawable/preview_check_p3" android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingTop="1dp">
@@ -27,7 +28,7 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_task2_meta" android:textColor="#5B6A60" android:textSize="12sp" android:layout_marginTop="4dp" />
         </LinearLayout>
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E2DBCD" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="#E2DBCD" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="11dp" android:paddingBottom="10dp">
         <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_marginStart="2dp" android:layout_marginEnd="12dp" android:src="@drawable/preview_check_p4" android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingTop="1dp">
@@ -35,5 +36,5 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_task3_meta" android:textColor="#5B6A60" android:textSize="12sp" android:layout_marginTop="4dp" />
         </LinearLayout>
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E2DBCD" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="#E2DBCD" />
 </LinearLayout>
