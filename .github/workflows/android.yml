@@ -24,6 +24,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Keep Gradle's downloads between runs: fetching everything from Maven Central each
+          # time kept hitting its rate limit (HTTP 429). Not used by release.yml, which builds clean.
+          cache: gradle
       - name: Test sync-core against fixtures/sync-vectors
         working-directory: android
         run: ./gradlew --no-daemon -p sync-core test
@@ -41,6 +44,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Keep Gradle's downloads between runs: fetching everything from Maven Central each
+          # time kept hitting its rate limit (HTTP 429). Not used by release.yml, which builds clean.
+          cache: gradle
       - name: Install dependencies
         run: npm ci
       - name: Build the web app and core.js, copy into the Android project
