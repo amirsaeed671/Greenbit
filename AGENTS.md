@@ -34,6 +34,7 @@ src/platform/    Platform interface (types.ts) + web.ts / android.ts, chosen at 
 src/reminders/   In-page reminder scheduler (web only)
 src/store/ui.ts  Zustand, UI state only (data comes from Dexie live queries)
 src/pages/, src/components/   React UI; routes in src/App.tsx (react-router 6, lazy pages)
+src/components/ui/            Popover, Select, TimeInput, MonthCalendar: the app's own pickers and menus
 src/styles/global.css         The only stylesheet: plain CSS, tokens as CSS custom properties on :root (+ dark mode)
 src/data/        Static data: plants, colors, quotes.json (validated by `validate:quotes`)
 server/, api/sync.ts          Sync relay (pure handler; Supabase Postgres store, else Vercel Blob; Vercel Function)
@@ -76,6 +77,9 @@ docs/            android.md (current); PLAN.md (the original habit-only plan, pa
 - The version comes from `package.json` (`version` and `androidVersionCode` = major·10000 + minor·100 + patch).
 - To release: bump both versions, add `fastlane/metadata/android/en-US/changelogs/<code>.txt`, then tag `vX.Y.Z`. The Release workflow signs and publishes the APK, and F-Droid picks up the tag.
 - Never commit keystores. The release cert fingerprint lives in `fdroid/me.amirali.greenbit.yml` and `public/.well-known/assetlinks.json`.
+
+### UI
+- Forms use the pickers in `src/components/ui` (Popover, Select, TimeInput, MonthCalendar) and `SchedulePicker`, not native `<select>` or date/time inputs, so they look the same on every device. Popovers dock to the bottom of the screen below 640px.
 
 ### Product tone
 - The tone is gentle: nothing is ever "killed" or punished for a missed period. An open, unmet period is `pending`, not a miss, and wilting is visual only.

@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { defaultAmount, formatAmount, milestonesAhead, quickAmounts, roundAmount, unitFor } from '../core/logging';
 import { periodOf } from '../core/periods';
 import type { Entry, Habit, WeekStart } from '../core/types';
-import { tierForVolume, tierIndex, volumeForPeriod } from '../core/volume';
+import { tierForVolume, volumeForPeriod } from '../core/volume';
 import { repo } from '../db/repo';
-import { goalProgress } from '../core/goals';
-import { useTable } from '../db/hooks';
-import type { Goal } from '../core/types';
 import { useUI } from '../store/ui';
+import { formatLong, PERIOD_NOUN, THIS_PERIOD } from './format';
 import { IconMinus, IconPlus } from './Icons';
 import { Sheet } from './Sheet';
-import { formatLong } from './format';
+import { dueLabel } from './tasks/format';
+import { MonthCalendar } from './ui/MonthCalendar';
+import { Popover } from './ui/Popover';
+import { useLogEntry } from './useLogEntry';
 
 interface Props {
   habit: Habit | null;
@@ -19,26 +21,29 @@ interface Props {
   onClose: () => void;
 }
 
-const PRESETS = [1, 5, 10];
+const TIER_NAME = { minimum: 'minimum', target: 'target', stretch: 'stretch' } as const;
 
 export function EntrySheet({ habit, date: initialDate, entries, weekStartsOn, onClose }: Props) {
   const today = useUI((s) => s.today);
-  const celebrate = useUI((s) => s.celebrate);
-  const showToast = useUI((s) => s.showToast);
+  const log = useLogEntry(entries, weekStartsOn);
   const [amount, setAmount] = useState('1');
   const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
   const [date, setDate] = useState(initialDate);
+  const [dateOpen, setDateOpen] = useState(false);
   const [editing, setEditing] = useState<{ id: string; volume: string } | null>(null);
   const [error, setError] = useState('');
-  const goals = useTable<Goal>('goals') ?? [];
+  const dateChip = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setAmount('1');
+    setAmount(String(habit ? defaultAmount(entries, habit.id) : 1));
     setNote('');
+    setNoteOpen(false);
     setDate(initialDate);
     setEditing(null);
     setError('');
-  }, [habit?.id, initialDate]);
+    // Only when another habit or day is opened, not on every new entry.
+  }, [habit?.id, initialDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dayEntries = useMemo(() => (habit ? entries.filter((e) => e.habitId === habit.id && e.date === date) : []), [entries, habit, date]);
 
@@ -47,33 +52,22 @@ export function EntrySheet({ habit, date: initialDate, entries, weekStartsOn, on
   const n = Number(amount);
   const valid = Number.isFinite(n) && n > 0 && date <= today;
   const period = periodOf(date, habit.frequency, weekStartsOn);
+  const current = volumeForPeriod(entries, habit.id, period);
+  const next = roundAmount(current + (Number.isFinite(n) && n > 0 ? n : 0));
+  const max = Math.max(habit.stretch, next) * 1.05;
+  const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
+  const tierAfter = tierForVolume(next, habit);
+  const tierNow = tierForVolume(current, habit);
+  const reached = tierAfter !== tierNow && tierAfter in TIER_NAME ? ` · ${TIER_NAME[tierAfter as keyof typeof TIER_NAME]} reached` : '';
+  const periodWord = date === today ? THIS_PERIOD[habit.frequency] : habit.frequency === 'daily' ? `on ${formatLong(date)}` : `that ${PERIOD_NOUN[habit.frequency][0]}`;
+  const step = (d: number) => setAmount(String(Math.max(d < 0 ? 1 : 0, roundAmount((Number(amount) || 0) + d))));
 
   const save = async () => {
     if (!valid) {
       setError(date > today ? 'You can’t log entries in the future.' : 'Enter an amount greater than 0.');
       return;
     }
-    const before = volumeForPeriod(entries, habit.id, period);
-    await repo.addEntry({ habitId: habit.id, date, volume: n, note: note.trim() || undefined });
-    const tb = tierForVolume(before, habit);
-    const ta = tierForVolume(before + n, habit);
-    // Goals: compare reached milestones before and after this entry.
-    const after = [...entries, { id: 'new', habitId: habit.id, date, volume: n }];
-    let goalHit: string | null = null;
-    for (const g of goals.filter((x) => x.habitId === habit.id)) {
-      const b0 = goalProgress(g, habit, entries, today, weekStartsOn);
-      const b1 = goalProgress(g, habit, after, today, weekStartsOn);
-      if (!b0.achievedAt && b1.achievedAt) goalHit = `Goal achieved: ${g.title}`;
-      else if (!goalHit) {
-        const m = b1.milestones.find((x, i) => x.achievedAt && !b0.milestones[i].achievedAt);
-        if (m) goalHit = `Milestone ${m.value.toLocaleString()} of ${g.target.toLocaleString()}`;
-      }
-    }
-    if (goalHit) celebrate({ tier: 'stretch', habitName: habit.name, label: goalHit });
-    else if (tierIndex(ta) > tierIndex(tb) && (ta === 'minimum' || ta === 'target' || ta === 'stretch')) celebrate({ tier: ta, habitName: habit.name });
-    else showToast(`Logged ${n} ${habit.unit}`);
-    setAmount('1');
-    setNote('');
+    await log(habit, { date, volume: n, note: note.trim() || undefined });
     onClose();
   };
 
@@ -88,27 +82,46 @@ export function EntrySheet({ habit, date: initialDate, entries, weekStartsOn, on
   return (
     <Sheet open title={habit.name} onClose={onClose}>
       <form
+        className="log-sheet"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
-        className="stack"
       >
-        <div className="field">
-          <label htmlFor="entry-date">Date</label>
-          <input id="entry-date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value || today)} />
-          {date !== today && <span className="help">Backfilling {formatLong(date)}.</span>}
-        </div>
-        <div>
-          <span className="label" id="amount-label" style={{ fontWeight: 700 }}>
-            How many {habit.unit}?
+        <div className="log-head">
+          <span className="muted">
+            {formatAmount(current, habit.unit)} of {habit.target} {periodWord}
           </span>
-          <div className="stepper">
-            <button type="button" className="btn icon-btn" aria-label="Decrease" onClick={() => setAmount(String(Math.max(1, (Number(amount) || 1) - 1)))}>
-              <IconMinus width={20} height={20} />
-            </button>
+          <button ref={dateChip} type="button" className="pill" aria-haspopup="dialog" aria-expanded={dateOpen} aria-label={`Date: ${formatLong(date)}`} onClick={() => setDateOpen((o) => !o)}>
+            {dueLabel(date, today).text}
+            <svg className="prop-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <Popover open={dateOpen} onClose={() => setDateOpen(false)} anchor={dateChip} label="Log for which day" width={300}>
+          <div className="sched">
+            <MonthCalendar
+              value={date}
+              today={today}
+              weekStartsOn={weekStartsOn}
+              max={today}
+              onPick={(d) => {
+                setDate(d);
+                setDateOpen(false);
+                dateChip.current?.focus();
+              }}
+            />
+          </div>
+        </Popover>
+
+        <div className="log-amount">
+          <button type="button" className="btn icon-btn round" aria-label="Decrease" onClick={() => step(-1)}>
+            <IconMinus width={22} height={22} />
+          </button>
+          <label className="log-amount-val">
             <input
-              aria-labelledby="amount-label"
+              aria-label={`Amount in ${habit.unit}`}
               inputMode="decimal"
               type="number"
               min="0"
@@ -119,42 +132,71 @@ export function EntrySheet({ habit, date: initialDate, entries, weekStartsOn, on
                 setError('');
               }}
             />
-            <button type="button" className="btn icon-btn" aria-label="Increase" onClick={() => setAmount(String((Number(amount) || 0) + 1))}>
-              <IconPlus width={20} height={20} />
-            </button>
-          </div>
-          <div className="presets">
-            {PRESETS.map((p) => (
-              <button key={p} type="button" className="btn small" onClick={() => setAmount(String((Number(amount) || 0) + p))}>
-                +{p}
-              </button>
+            <span className="muted">{unitFor(n, habit.unit)}</span>
+          </label>
+          <button type="button" className="btn icon-btn round" aria-label="Increase" onClick={() => step(1)}>
+            <IconPlus width={22} height={22} />
+          </button>
+        </div>
+
+        <div className="log-bar" aria-hidden="true">
+          <div className="log-track">
+            <div className="log-fill" style={{ width: pct(current) }} />
+            <div className="log-add" style={{ left: pct(current), width: `calc(${pct(next)} - ${pct(current)})` }} />
+            {(['minimum', 'target', 'stretch'] as const).map((t) => (
+              <span key={t} className="tick" style={{ left: pct(habit[t]) }} />
             ))}
-            {[habit.minimum, habit.target, habit.stretch]
-              .filter((v, i, a) => a.indexOf(v) === i && !PRESETS.includes(v))
-              .map((v) => (
-                <button key={`s${v}`} type="button" className="btn small" onClick={() => setAmount(String(v))}>
-                  ={v}
-                </button>
-              ))}
+          </div>
+          <div className="log-legend">
+            {(['minimum', 'target', 'stretch'] as const).map((t) => (
+              <span key={t} style={{ left: pct(habit[t]) }}>
+                {t === 'minimum' ? 'min' : t} {habit[t]}
+              </span>
+            ))}
           </div>
         </div>
-        <div className="field">
-          <label htmlFor="entry-note">Note (optional)</label>
-          <input id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
+        <p className="log-after" role="status">
+          → {formatAmount(next, habit.unit)} {periodWord}
+          {reached}
+        </p>
+
+        <div className="pill-row" role="group" aria-label="Quick amounts">
+          {quickAmounts(habit).map((p) => (
+            <button key={p} type="button" className="pill" onClick={() => step(p)}>
+              +{p}
+            </button>
+          ))}
+          {milestonesAhead(habit, current).map((m) => (
+            <button key={m.tier} type="button" className="pill" aria-pressed={n === m.add} onClick={() => setAmount(String(m.add))}>
+              Reach {m.tier} ({m.value})
+            </button>
+          ))}
         </div>
+
+        {noteOpen ? (
+          <div className="field">
+            <label htmlFor="entry-note">Note</label>
+            <input id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} autoFocus />
+          </div>
+        ) : (
+          <button type="button" className="linklike" onClick={() => setNoteOpen(true)}>
+            ＋ Add note
+          </button>
+        )}
+
         {error && (
           <p className="error" role="alert" style={{ color: 'var(--danger)', fontWeight: 700 }}>
             {error}
           </p>
         )}
-        <button className="btn primary" type="submit">
-          Log {Number.isFinite(n) && n > 0 ? n : ''} {habit.unit}
+        <button className="btn primary log-submit" type="submit">
+          Log {Number.isFinite(n) && n > 0 ? formatAmount(n, habit.unit) : habit.unit}
         </button>
       </form>
 
       {dayEntries.length > 0 && (
-        <section style={{ marginTop: 20 }}>
-          <h3>Entries on {formatLong(date)}</h3>
+        <section className="log-entries">
+          <h3>{date === today ? 'Earlier today' : `On ${formatLong(date)}`}</h3>
           <ul className="entry-list">
             {dayEntries.map((e) => (
               <li key={e.id}>
@@ -170,18 +212,22 @@ export function EntrySheet({ habit, date: initialDate, entries, weekStartsOn, on
                       style={{ width: 90, minHeight: 36, borderRadius: 8, border: '1px solid var(--border)', padding: '0 8px' }}
                     />
                     <span className="spacer" />
-                    <button className="btn small primary" onClick={() => void saveEdit()}>Save</button>
-                    <button className="btn small ghost" onClick={() => setEditing(null)}>Cancel</button>
+                    <button className="btn small primary" onClick={() => void saveEdit()}>
+                      Save
+                    </button>
+                    <button className="btn small ghost" onClick={() => setEditing(null)}>
+                      Cancel
+                    </button>
                   </>
                 ) : (
                   <>
-                    <strong>
-                      {e.volume} {habit.unit}
-                    </strong>
-                    {e.note && <span className="muted small">{e.note}</span>}
+                    <strong>{formatAmount(e.volume, habit.unit)}</strong>
+                    {e.note && <span className="muted small">“{e.note}”</span>}
                     <span className="spacer" />
-                    <button className="btn small ghost" onClick={() => setEditing({ id: e.id, volume: String(e.volume) })}>Edit</button>
-                    <button className="btn small ghost" onClick={() => void repo.deleteEntry(e.id)} aria-label={`Delete entry of ${e.volume} ${habit.unit}`}>
+                    <button className="btn small ghost" onClick={() => setEditing({ id: e.id, volume: String(e.volume) })}>
+                      Edit
+                    </button>
+                    <button className="btn small ghost" onClick={() => void repo.deleteEntry(e.id)} aria-label={`Delete entry of ${formatAmount(e.volume, habit.unit)}`}>
                       Delete
                     </button>
                   </>

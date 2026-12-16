@@ -1,5 +1,7 @@
 import { format } from 'date-fns';
 import { addDays, parseDate } from '../../core/dates';
+import { describeRecurrence, reminderTime } from '../../core/tasks';
+import type { Task } from '../../core/types';
 
 export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'week' | 'later';
 
@@ -29,3 +31,33 @@ export const nowTime = () => {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
+
+/**
+ * The schedule in one sentence, shown under the task's chips:
+ * "Due Thu, Dec 17 at 9:00 AM, then every weekday. Reminder at 8:30 AM."
+ */
+export function scheduleSummary(task: Pick<Task, 'dueDate' | 'dueTime' | 'recurrence' | 'reminders'>): string {
+  if (!task.dueDate) {
+    const abs = task.reminders.filter((r) => r.type === 'absolute');
+    return abs.length ? `No due date. ${remindersText(task)}` : 'No due date yet.';
+  }
+  let s = `Due ${format(parseDate(task.dueDate), 'EEE, MMM d')}${task.dueTime ? ` at ${formatTime(task.dueTime)}` : ''}`;
+  if (task.recurrence) s += `, then ${describeRecurrence(task.recurrence).replace(/^Every!?/, (m) => m.toLowerCase())}`;
+  s += '.';
+  const r = remindersText(task);
+  return r ? `${s} ${r}` : s;
+}
+
+function remindersText(task: Pick<Task, 'dueDate' | 'dueTime' | 'reminders'>): string {
+  if (!task.reminders.length) return '';
+  const times = task.reminders
+    .map((r) => reminderTime(task, r))
+    .filter((t): t is string => !!t)
+    .sort()
+    .map((t) => (t.slice(0, 10) === task.dueDate ? formatTime(t.slice(11)) : `${format(parseDate(t.slice(0, 10)), 'EEE, MMM d')}, ${formatTime(t.slice(11))}`));
+  const waiting = task.reminders.length - times.length;
+  const parts: string[] = [];
+  if (times.length) parts.push(`${times.length === 1 ? 'Reminder' : 'Reminders'} at ${times.join(' and ')}.`);
+  if (waiting) parts.push(`${waiting === 1 ? 'A reminder waits' : `${waiting} reminders wait`} for a due time.`);
+  return parts.join(' ');
+}

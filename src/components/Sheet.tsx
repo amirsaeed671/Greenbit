@@ -7,9 +7,11 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Wider on desktop, for two-column content like the task sheet. */
+  wide?: boolean;
 }
 
-export function Sheet({ open, title, onClose, children }: Props) {
+export function Sheet({ open, title, onClose, children, wide = false }: Props) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -48,7 +50,7 @@ export function Sheet({ open, title, onClose, children }: Props) {
         <motion.div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
           <motion.div
             ref={ref}
-            className="sheet"
+            className={`sheet${wide ? ' wide' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby={id}

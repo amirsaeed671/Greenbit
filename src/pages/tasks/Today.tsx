@@ -10,6 +10,8 @@ import { TaskSection, useTaskActions } from '../../components/tasks/TaskSection'
 import { TaskSheet } from '../../components/tasks/TaskSheet';
 import { Plant } from '../../components/Plant';
 import { EntrySheet } from '../../components/EntrySheet';
+import { QuickLogButton } from '../../components/QuickLogButton';
+import { unitFor } from '../../core/logging';
 import { BackupBanner } from '../../components/BackupBanner';
 import { formatLong, THIS_PERIOD } from '../../components/format';
 import { useUI } from '../../store/ui';
@@ -100,14 +102,18 @@ export default function Today() {
                 <Plant species={h.plant} stage={plant.stage} wilting={plant.wilting} size={40} title="" />
                 <div className="habit-strip-text">
                   <Link to={`/habits/${h.id}`} className="habit-strip-name">{h.name}</Link>
-                  <span className="muted small">
-                    {volume}/{h.minimum} {h.unit} {THIS_PERIOD[h.frequency]}
-                  </span>
+                  <button type="button" className="habit-strip-amount" onClick={() => setLogHabit(h)} aria-label={`Log ${h.name} with details`}>
+                    <span className="mini-bar" aria-hidden="true">
+                      <i style={{ width: `${Math.min(100, (volume / h.minimum) * 100)}%` }} />
+                    </span>
+                    {volume}/{h.minimum} {unitFor(h.minimum, h.unit)} {THIS_PERIOD[h.frequency]}
+                  </button>
                 </div>
-                <button className="btn small" onClick={() => setLogHabit(h)} aria-label={`Log ${h.name}`}>+ Log</button>
+                <QuickLogButton habit={h} entries={garden.entries} weekStartsOn={w} onMore={() => setLogHabit(h)} />
               </li>
             ))}
           </ul>
+          <p className="muted small habit-strip-hint">Tap + to log your usual amount. Press and hold, or tap the progress, for more.</p>
         </section>
       )}
 
