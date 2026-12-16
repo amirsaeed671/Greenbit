@@ -1,7 +1,9 @@
 name: Tests
 
 on:
+  # Pushes to main, plus every pull request. Not every push: a PR branch would run each check twice.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
