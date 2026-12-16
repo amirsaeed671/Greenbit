@@ -1,3 +1,6 @@
-Widget fixes.
-• Tasks widget: the checkbox of an open task now shows a faint wash of its priority colour instead of a white circle.
-• Widgets for a feature you turned off in Settings → Features now say so. Tap one to turn the feature back on.
+Fixes, and a new home for sync.
+• Typing in a pop-up, like editing a label, no longer closes the keyboard; tapping labels on a task works every time.
+• Tasks widget: see-through priority checkboxes, and its preview in the widget picker loads again.
+• Widgets for a feature you turned off say so; tap to turn it back on.
+• Browse: sync status has its own section.
+• Sync runs on new storage; your data moves over by itself.
