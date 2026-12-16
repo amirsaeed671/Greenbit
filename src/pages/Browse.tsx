@@ -6,6 +6,7 @@ import { IconInbox, IconLeft, IconSettings, IconTarget } from '../components/Ico
 import { Credit } from '../components/Logo';
 import { isOpen } from '../core/tasks';
 import { useModules, useTaskData } from '../db/hooks';
+import { useSync } from '../sync/engine';
 
 const Settings = lazy(() => import('./Settings'));
 
@@ -69,6 +70,7 @@ export default function Browse() {
   const location = useLocation();
   const navigate = useNavigate();
   const on = useModules();
+  const syncOn = useSync((st) => st.enabled);
   const open = location.hash === '#settings';
   const inbox = tasks.filter((t) => isOpen(t) && !t.projectId).length || '';
   const close = useCallback(() => {
@@ -93,10 +95,16 @@ export default function Browse() {
             </>
           )}
           {(on.tasks || on.notes) && <ProjectLinks />}
-          <SyncBadge />
         </nav>
       ) : (
         <p className="muted">Your habits live in the Habits tab. Settings are behind the gear.</p>
+      )}
+      {syncOn && (
+        // Its own labelled section, so the status never reads as a project in the list above.
+        <section className="card browse-list" aria-labelledby="browse-sync">
+          <div className="side-group"><span id="browse-sync">Sync</span></div>
+          <SyncBadge />
+        </section>
       )}
       <SettingsPanel open={open} onClose={close} />
     </div>

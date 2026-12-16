@@ -1014,3 +1014,4 @@ kbd { font: inherit; font-size: 0.8em; padding: 1px 6px; border: 1px solid var(-
 .module-row.on .module-icon { color: var(--brand); }
 .module-text { flex: 1; min-width: 0; }
 .module-row .switch { flex: none; }
+.side-empty { margin: 0; padding: 4px 10px 8px; }
