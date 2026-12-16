@@ -13,13 +13,18 @@ export function Sheet({ open, title, onClose, children }: Props) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  // Callers usually pass a new onClose each render. Read it through a ref so a re-render (typing,
+  // toggling a label) doesn't rerun the effect below: that moved focus out and back, which closed
+  // and reopened the phone keyboard and scrolled the sheet to the top mid-tap.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const t = window.setTimeout(() => ref.current?.querySelector<HTMLElement>('input, button:not(.sheet-close), select, textarea')?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
       if (e.key === 'Tab' && ref.current) {
         const els = ref.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href]');
         if (!els.length) return;
@@ -35,7 +40,7 @@ export function Sheet({ open, title, onClose, children }: Props) {
       document.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>
