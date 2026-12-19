@@ -5,10 +5,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,7 +24,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,7 +39,7 @@ import me.amirali.greenbit.mirror.Ops
 import me.amirali.greenbit.widgets.s
 import java.time.LocalDate
 
-/** A task from the widget (plan §3.6): rename, complete, reschedule, delete, or open in the app. */
+/** A task from the widget (plan §3.6): rename, complete, reschedule or delete. */
 class TaskActivity : PopupActivity() {
     companion object { const val EXTRA_ID = "id" }
 
@@ -66,15 +74,17 @@ class TaskActivity : PopupActivity() {
             }, { Text(stringResource(R.string.pick_date)) })
             if (task.s("dueDate") != null) AssistChip({ due(null) }, { Text(stringResource(R.string.no_date)) })
         }
-        Buttons {
-            TextButton(onClick = { saveAndFinish { Ops.deleteTask(context, id) } }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
-            TextButton(onClick = {
-                startActivity(me.amirali.greenbit.widgets.openApp(context))
-                finish()
-            }) { Text(stringResource(R.string.open_app)) }
-            TextButton(onClick = { save() }) { Text(stringResource(R.string.save)) }
-            Button(onClick = { saveAndFinish { if (title != task.s("title")) Ops.updateTask(context, id, mapOf("title" to JsonPrimitive(title.trim()))); if (done) Ops.reopenTask(context, id) else Ops.completeTask(context, id) } }) {
-                Text(stringResource(if (done) R.string.reopen else R.string.complete))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { saveAndFinish { Ops.deleteTask(context, id) } }) {
+                Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
+            }
+            Spacer(Modifier.weight(1f))
+            FilledTonalIconButton(onClick = { save() }, Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_save), stringResource(R.string.save))
+            }
+            Spacer(Modifier.width(12.dp))
+            FilledIconButton(onClick = { saveAndFinish { if (title != task.s("title")) Ops.updateTask(context, id, mapOf("title" to JsonPrimitive(title.trim()))); if (done) Ops.reopenTask(context, id) else Ops.completeTask(context, id) } }, Modifier.size(56.dp)) {
+                Icon(painterResource(if (done) R.drawable.ic_undo else R.drawable.ic_done_all), stringResource(if (done) R.string.reopen else R.string.complete), Modifier.size(28.dp))
             }
         }
     }
